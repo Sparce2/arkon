@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Arkon — Dinossauros, Magia e Alienígenas</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="hud" class="hidden">
+  <div id="topbar">
+    <div id="charinfo"><b id="pname">Aventureiro</b> · <span id="pclass">Guerreiro</span> · Nível <span id="plevel">1</span></div>
+    <div id="clock">☀ Dia 1 · 08:00</div>
+    <div id="fps">60 FPS</div>
+  </div>
+  <canvas id="minimap" width="150" height="150"></canvas>
+  <div id="bossbar" class="hidden"><div id="bossname">Boss</div><div class="bar"><div id="bossfill"></div></div></div>
+  <div id="cross">+</div>
+  <div id="prompt"></div>
+  <div id="toast"></div>
+  <div id="dmgnums"></div>
+  <div id="bars">
+    <div class="brow"><span>Vida</span><div class="bar hp"><div id="hpfill"></div></div><b id="hpnum"></b></div>
+    <div class="brow"><span>Stamina</span><div class="bar st"><div id="stfill"></div></div></div>
+    <div class="brow"><span>Fome</span><div class="bar fo"><div id="fofill"></div></div></div>
+    <div class="brow"><span>Mana</span><div class="bar ma"><div id="mafill"></div></div></div>
+    <div class="brow"><span>XP</span><div class="bar xp"><div id="xpfill"></div></div></div>
+  </div>
+  <div id="powers"></div>
+  <div id="hotbar"></div>
+  <div id="mountinfo" class="hidden"></div>
+</div>
+
+<div id="panel" class="hidden"></div>
+
+<div id="menu">
+  <div class="menu-card">
+    <h1>ARKON</h1>
+    <p class="sub">Ilha medieval de dinossauros, magia e alienígenas</p>
+    <label>Nome do personagem <input id="namein" value="Adão" maxlength="16"></label>
+    <div class="classes" id="classes"></div>
+    <button id="btn-new" class="big">▶ Novo jogo</button>
+    <button id="btn-cont" class="big alt">Continuar mundo salvo</button>
+    <button id="btn-help" class="big alt">Como jogar</button>
+    <div class="settings">
+      <label>Qualidade
+        <select id="quality"><option value="baixa">Baixa</option><option value="media" selected>Média</option><option value="alta">Alta</option></select>
+      </label>
+      <label>Campo de visão <input id="fov" type="range" min="55" max="100" value="70"> <span id="fovv">70°</span></label>
+    </div>
+    <p class="note">Protótipo single-player com aventureiros NPC simulando outros jogadores. O MMORPG online de verdade precisa de servidor e vem nas próximas atualizações.</p>
+  </div>
+</div>
+
+<div id="help" class="hidden">
+  <div class="menu-card wide">
+    <h2>Como jogar</h2>
+    <div class="helpgrid">
+      <p><b>WASD</b> andar · <b>Shift</b> correr · <b>Espaço</b> pular</p>
+      <p><b>Mouse</b> arrastar gira a câmera · <b>rodinha</b> zoom · <b>C</b> 1ª/3ª pessoa</p>
+      <p><b>Clique</b> bater / atirar · <b>1–5</b> trocar arma/ferramenta</p>
+      <p><b>E</b> coletar, alimentar bicho desmaiado, abrir baú</p>
+      <p><b>Q</b> tipo de flecha: normal → fogo → tranquilizante</p>
+      <p><b>Z X B V G</b> poderes de cristal · <b>R</b> dash</p>
+      <p><b>Tab / I</b> inventário e fabricação · <b>H</b> construir</p>
+      <p><b>F</b> montar/desmontar bicho domado · <b>T</b> seguir/parado</p>
+      <p><b>Esc</b> pausa e salvar</p>
+    </div>
+    <p>Colete madeira, pedra e fibra, fabrique ferramentas, derrube um raptor ou cavalo com flecha tranquilizante, alimente com carne/frutas para domar e monte nele. Cristais coloridos dão poderes. Cuidado com o T-Rex na floresta, os alienígenas perto do cristal caído e o Rei Esqueleto nas ruínas do castelo.</p>
+    <button id="btn-help-close" class="big">Voltar</button>
+  </div>
+</div>
+
+<div id="pause" class="hidden">
+  <div class="menu-card">
+    <h2>Pausa</h2>
+    <button id="btn-resume" class="big">Continuar</button>
+    <button id="btn-save" class="big alt">Salvar agora</button>
+    <div class="settings">
+      <label>Qualidade
+        <select id="quality2"><option value="baixa">Baixa</option><option value="media">Média</option><option value="alta">Alta</option></select>
+      </label>
+      <label>Campo de visão <input id="fov2" type="range" min="55" max="100" value="70"></label>
+    </div>
+    <button id="btn-menu" class="big alt">Salvar e voltar ao menu</button>
+  </div>
+</div>
+
+<div id="death" class="hidden">
+  <div class="menu-card"><h2>Você morreu</h2><p id="deathmsg"></p><button id="btn-respawn" class="big">Renascer na praia</button></div>
+</div>
+
+<script src="vendor/three.min.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>
