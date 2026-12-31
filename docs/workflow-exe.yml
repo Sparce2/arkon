@@ -17,6 +17,10 @@ jobs:
         with:
           node-version: 20
 
+      - name: Baixar o Three.js para dentro do jogo (exe funciona offline)
+        shell: pwsh
+        run: Invoke-WebRequest -Uri "https://cdnjs.cloudflare.com/ajax/libs/three.js/0.149.0/three.min.js" -OutFile "game/vendor/three.min.js"
+
       - name: Instalar dependências
         run: npm install
 
