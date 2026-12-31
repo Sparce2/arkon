@@ -1,0 +1,1265 @@
+{
+ "descricao": "Listas de 50 itens por categoria passadas pelo Adão em 2026-12-31. 'no_jogo' marca o que já entrou na v0.1; o resto entra nas próximas atualizações, um lote por vez.",
+ "categorias": {
+  "performance_grafico": [
+   {
+    "n": 1,
+    "nome": "LOD de modelo",
+    "no_jogo": false
+   },
+   {
+    "n": 2,
+    "nome": "Chunk de mapa",
+    "no_jogo": false
+   },
+   {
+    "n": 3,
+    "nome": "Distância de visão",
+    "no_jogo": true
+   },
+   {
+    "n": 4,
+    "nome": "Atlas de textura",
+    "no_jogo": false
+   },
+   {
+    "n": 5,
+    "nome": "Textura 512",
+    "no_jogo": false
+   },
+   {
+    "n": 6,
+    "nome": "Sombra falsa",
+    "no_jogo": true
+   },
+   {
+    "n": 7,
+    "nome": "Névoa",
+    "no_jogo": true
+   },
+   {
+    "n": 8,
+    "nome": "Instancing de árvore",
+    "no_jogo": false
+   },
+   {
+    "n": 9,
+    "nome": "Frustum culling",
+    "no_jogo": false
+   },
+   {
+    "n": 10,
+    "nome": "Occlusion culling",
+    "no_jogo": false
+   },
+   {
+    "n": 11,
+    "nome": "Pool de partículas",
+    "no_jogo": false
+   },
+   {
+    "n": 12,
+    "nome": "Limite FPS 30/60",
+    "no_jogo": true
+   },
+   {
+    "n": 13,
+    "nome": "Resolução dinâmica",
+    "no_jogo": false
+   },
+   {
+    "n": 14,
+    "nome": "FXAA",
+    "no_jogo": false
+   },
+   {
+    "n": 15,
+    "nome": "Água simples",
+    "no_jogo": true
+   },
+   {
+    "n": 16,
+    "nome": "Céu shader leve",
+    "no_jogo": false
+   },
+   {
+    "n": 17,
+    "nome": "Qualidade baixa/média/alta",
+    "no_jogo": true
+   },
+   {
+    "n": 18,
+    "nome": "Modo mobile",
+    "no_jogo": false
+   },
+   {
+    "n": 19,
+    "nome": "Carregamento assíncrono",
+    "no_jogo": false
+   },
+   {
+    "n": 20,
+    "nome": "IA longe lenta",
+    "no_jogo": false
+   },
+   {
+    "n": 21,
+    "nome": "Grama só perto",
+    "no_jogo": false
+   },
+   {
+    "n": 22,
+    "nome": "Pedra instanciada",
+    "no_jogo": false
+   },
+   {
+    "n": 23,
+    "nome": "Sem sombra real em mob comum",
+    "no_jogo": false
+   },
+   {
+    "n": 24,
+    "nome": "Luz bakeada",
+    "no_jogo": false
+   },
+   {
+    "n": 25,
+    "nome": "Mipmap",
+    "no_jogo": true
+   },
+   {
+    "n": 26,
+    "nome": "Anisotropia 4x",
+    "no_jogo": false
+   },
+   {
+    "n": 27,
+    "nome": "Compressão de textura",
+    "no_jogo": false
+   },
+   {
+    "n": 28,
+    "nome": "Áudio comprimido",
+    "no_jogo": false
+   },
+   {
+    "n": 29,
+    "nome": "Limite de mob ativo",
+    "no_jogo": true
+   },
+   {
+    "n": 30,
+    "nome": "Despawn longe",
+    "no_jogo": false
+   },
+   {
+    "n": 31,
+    "nome": "Física simples AABB",
+    "no_jogo": true
+   },
+   {
+    "n": 32,
+    "nome": "Colisão só perto",
+    "no_jogo": false
+   },
+   {
+    "n": 33,
+    "nome": "Animação longe desligada",
+    "no_jogo": false
+   },
+   {
+    "n": 34,
+    "nome": "Partícula máxima 200",
+    "no_jogo": false
+   },
+   {
+    "n": 35,
+    "nome": "Reflexo desligável",
+    "no_jogo": false
+   },
+   {
+    "n": 36,
+    "nome": "Bloom leve",
+    "no_jogo": false
+   },
+   {
+    "n": 37,
+    "nome": "Vignette leve",
+    "no_jogo": false
+   },
+   {
+    "n": 38,
+    "nome": "Motion blur desligável",
+    "no_jogo": false
+   },
+   {
+    "n": 39,
+    "nome": "FOV ajustável",
+    "no_jogo": true
+   },
+   {
+    "n": 40,
+    "nome": "VSync opcional",
+    "no_jogo": false
+   },
+   {
+    "n": 41,
+    "nome": "Cache de mapa",
+    "no_jogo": false
+   },
+   {
+    "n": 42,
+    "nome": "Salvar só alteração",
+    "no_jogo": true
+   },
+   {
+    "n": 43,
+    "nome": "Menu de configurações completo",
+    "no_jogo": true
+   },
+   {
+    "n": 44,
+    "nome": "Mostrar FPS",
+    "no_jogo": true
+   },
+   {
+    "n": 45,
+    "nome": "Mostrar ping",
+    "no_jogo": false
+   },
+   {
+    "n": 46,
+    "nome": "Otimizar inventário UI",
+    "no_jogo": true
+   },
+   {
+    "n": 47,
+    "nome": "Ícone 2D de item",
+    "no_jogo": true
+   },
+   {
+    "n": 48,
+    "nome": "Minimapa leve",
+    "no_jogo": true
+   },
+   {
+    "n": 49,
+    "nome": "Chuva com pouca partícula",
+    "no_jogo": false
+   },
+   {
+    "n": 50,
+    "nome": "Dia/noite sem custo alto",
+    "no_jogo": true
+   }
+  ],
+  "dinossauros_animais": [
+   {
+    "n": 1,
+    "nome": "T-Rex",
+    "no_jogo": true
+   },
+   {
+    "n": 2,
+    "nome": "Velociraptor",
+    "no_jogo": true
+   },
+   {
+    "n": 3,
+    "nome": "Triceratops",
+    "no_jogo": true
+   },
+   {
+    "n": 4,
+    "nome": "Pteranodonte",
+    "no_jogo": true
+   },
+   {
+    "n": 5,
+    "nome": "Argentavis",
+    "no_jogo": false
+   },
+   {
+    "n": 6,
+    "nome": "Brontossauro",
+    "no_jogo": false
+   },
+   {
+    "n": 7,
+    "nome": "Espinossauro",
+    "no_jogo": false
+   },
+   {
+    "n": 8,
+    "nome": "Anquilossauro",
+    "no_jogo": false
+   },
+   {
+    "n": 9,
+    "nome": "Estegossauro",
+    "no_jogo": false
+   },
+   {
+    "n": 10,
+    "nome": "Parassaurolofo",
+    "no_jogo": true
+   },
+   {
+    "n": 11,
+    "nome": "Dilofossauro",
+    "no_jogo": false
+   },
+   {
+    "n": 12,
+    "nome": "Carnotaurus",
+    "no_jogo": false
+   },
+   {
+    "n": 13,
+    "nome": "Alossauro",
+    "no_jogo": false
+   },
+   {
+    "n": 14,
+    "nome": "Giganotossauro",
+    "no_jogo": false
+   },
+   {
+    "n": 15,
+    "nome": "Mosassauro",
+    "no_jogo": false
+   },
+   {
+    "n": 16,
+    "nome": "Plesiossauro",
+    "no_jogo": false
+   },
+   {
+    "n": 17,
+    "nome": "Megalodon",
+    "no_jogo": false
+   },
+   {
+    "n": 18,
+    "nome": "Ichthyossauro",
+    "no_jogo": false
+   },
+   {
+    "n": 19,
+    "nome": "Sarcosuchus",
+    "no_jogo": false
+   },
+   {
+    "n": 20,
+    "nome": "Titanoboa",
+    "no_jogo": false
+   },
+   {
+    "n": 21,
+    "nome": "Aranha gigante",
+    "no_jogo": false
+   },
+   {
+    "n": 22,
+    "nome": "Escorpião gigante",
+    "no_jogo": false
+   },
+   {
+    "n": 23,
+    "nome": "Morcego gigante",
+    "no_jogo": false
+   },
+   {
+    "n": 24,
+    "nome": "Sapo gigante",
+    "no_jogo": false
+   },
+   {
+    "n": 25,
+    "nome": "Tartaruga gigante",
+    "no_jogo": false
+   },
+   {
+    "n": 26,
+    "nome": "Dodô",
+    "no_jogo": true
+   },
+   {
+    "n": 27,
+    "nome": "Lobo",
+    "no_jogo": true
+   },
+   {
+    "n": 28,
+    "nome": "Cavalo",
+    "no_jogo": true
+   },
+   {
+    "n": 29,
+    "nome": "Urso",
+    "no_jogo": false
+   },
+   {
+    "n": 30,
+    "nome": "Leão",
+    "no_jogo": false
+   },
+   {
+    "n": 31,
+    "nome": "Tigre dentes de sabre",
+    "no_jogo": false
+   },
+   {
+    "n": 32,
+    "nome": "Mamute",
+    "no_jogo": false
+   },
+   {
+    "n": 33,
+    "nome": "Rinoceronte lanoso",
+    "no_jogo": false
+   },
+   {
+    "n": 34,
+    "nome": "Águia gigante",
+    "no_jogo": false
+   },
+   {
+    "n": 35,
+    "nome": "Coruja da neve",
+    "no_jogo": false
+   },
+   {
+    "n": 36,
+    "nome": "Veado",
+    "no_jogo": false
+   },
+   {
+    "n": 37,
+    "nome": "Javali",
+    "no_jogo": false
+   },
+   {
+    "n": 38,
+    "nome": "Macaco",
+    "no_jogo": false
+   },
+   {
+    "n": 39,
+    "nome": "Gorila gigante",
+    "no_jogo": false
+   },
+   {
+    "n": 40,
+    "nome": "Hiena",
+    "no_jogo": false
+   },
+   {
+    "n": 41,
+    "nome": "Crocodilo",
+    "no_jogo": false
+   },
+   {
+    "n": 42,
+    "nome": "Cobra",
+    "no_jogo": false
+   },
+   {
+    "n": 43,
+    "nome": "Abelha gigante",
+    "no_jogo": false
+   },
+   {
+    "n": 44,
+    "nome": "Formiga gigante",
+    "no_jogo": false
+   },
+   {
+    "n": 45,
+    "nome": "Caranguejo gigante",
+    "no_jogo": false
+   },
+   {
+    "n": 46,
+    "nome": "Lula gigante",
+    "no_jogo": false
+   },
+   {
+    "n": 47,
+    "nome": "Baleia",
+    "no_jogo": false
+   },
+   {
+    "n": 48,
+    "nome": "Pinguim",
+    "no_jogo": false
+   },
+   {
+    "n": 49,
+    "nome": "Raposa",
+    "no_jogo": false
+   },
+   {
+    "n": 50,
+    "nome": "Sistema domar montar reproduzir e mutação de cor",
+    "no_jogo": true
+   }
+  ],
+  "monstros_bosses": [
+   {
+    "n": 1,
+    "nome": "Goblin",
+    "no_jogo": true
+   },
+   {
+    "n": 2,
+    "nome": "Orc",
+    "no_jogo": false
+   },
+   {
+    "n": 3,
+    "nome": "Esqueleto arqueiro",
+    "no_jogo": true
+   },
+   {
+    "n": 4,
+    "nome": "Esqueleto guerreiro",
+    "no_jogo": false
+   },
+   {
+    "n": 5,
+    "nome": "Zumbi",
+    "no_jogo": true
+   },
+   {
+    "n": 6,
+    "nome": "Múmia",
+    "no_jogo": false
+   },
+   {
+    "n": 7,
+    "nome": "Vampiro",
+    "no_jogo": false
+   },
+   {
+    "n": 8,
+    "nome": "Lobisomem",
+    "no_jogo": false
+   },
+   {
+    "n": 9,
+    "nome": "Troll",
+    "no_jogo": false
+   },
+   {
+    "n": 10,
+    "nome": "Ogro",
+    "no_jogo": false
+   },
+   {
+    "n": 11,
+    "nome": "Minotauro",
+    "no_jogo": false
+   },
+   {
+    "n": 12,
+    "nome": "Centauro",
+    "no_jogo": false
+   },
+   {
+    "n": 13,
+    "nome": "Grifo",
+    "no_jogo": false
+   },
+   {
+    "n": 14,
+    "nome": "Unicórnio",
+    "no_jogo": false
+   },
+   {
+    "n": 15,
+    "nome": "Dragão fogo",
+    "no_jogo": false
+   },
+   {
+    "n": 16,
+    "nome": "Dragão gelo",
+    "no_jogo": false
+   },
+   {
+    "n": 17,
+    "nome": "Dragão raio",
+    "no_jogo": false
+   },
+   {
+    "n": 18,
+    "nome": "Dragão veneno",
+    "no_jogo": false
+   },
+   {
+    "n": 19,
+    "nome": "Hidra",
+    "no_jogo": false
+   },
+   {
+    "n": 20,
+    "nome": "Fênix",
+    "no_jogo": false
+   },
+   {
+    "n": 21,
+    "nome": "Golem pedra",
+    "no_jogo": false
+   },
+   {
+    "n": 22,
+    "nome": "Golem ferro",
+    "no_jogo": false
+   },
+   {
+    "n": 23,
+    "nome": "Golem cristal",
+    "no_jogo": false
+   },
+   {
+    "n": 24,
+    "nome": "Slime",
+    "no_jogo": false
+   },
+   {
+    "n": 25,
+    "nome": "Fantasma",
+    "no_jogo": false
+   },
+   {
+    "n": 26,
+    "nome": "Demônio menor",
+    "no_jogo": false
+   },
+   {
+    "n": 27,
+    "nome": "Demônio maior",
+    "no_jogo": false
+   },
+   {
+    "n": 28,
+    "nome": "Anjo caído",
+    "no_jogo": false
+   },
+   {
+    "n": 29,
+    "nome": "Bruxa",
+    "no_jogo": true
+   },
+   {
+    "n": 30,
+    "nome": "Necromante",
+    "no_jogo": false
+   },
+   {
+    "n": 31,
+    "nome": "Cavaleiro negro",
+    "no_jogo": false
+   },
+   {
+    "n": 32,
+    "nome": "Rei esqueleto boss",
+    "no_jogo": true
+   },
+   {
+    "n": 33,
+    "nome": "Alien caçador",
+    "no_jogo": true
+   },
+   {
+    "n": 34,
+    "nome": "Alien rainha boss",
+    "no_jogo": false
+   },
+   {
+    "n": 35,
+    "nome": "Alien pequeno",
+    "no_jogo": false
+   },
+   {
+    "n": 36,
+    "nome": "Robô sentinela",
+    "no_jogo": false
+   },
+   {
+    "n": 37,
+    "nome": "Robô gigante boss",
+    "no_jogo": false
+   },
+   {
+    "n": 38,
+    "nome": "Drone alien",
+    "no_jogo": true
+   },
+   {
+    "n": 39,
+    "nome": "Verme areia",
+    "no_jogo": false
+   },
+   {
+    "n": 40,
+    "nome": "Verme gelo",
+    "no_jogo": false
+   },
+   {
+    "n": 41,
+    "nome": "Planta carnívora",
+    "no_jogo": false
+   },
+   {
+    "n": 42,
+    "nome": "Cogumelo vivo",
+    "no_jogo": false
+   },
+   {
+    "n": 43,
+    "nome": "Homem pedra",
+    "no_jogo": false
+   },
+   {
+    "n": 44,
+    "nome": "Sereia hostil",
+    "no_jogo": false
+   },
+   {
+    "n": 45,
+    "nome": "Kraken boss mar",
+    "no_jogo": false
+   },
+   {
+    "n": 46,
+    "nome": "Leviatã boss",
+    "no_jogo": false
+   },
+   {
+    "n": 47,
+    "nome": "Fada mágica",
+    "no_jogo": false
+   },
+   {
+    "n": 48,
+    "nome": "Duende ladrão",
+    "no_jogo": false
+   },
+   {
+    "n": 49,
+    "nome": "Aranha rainha boss",
+    "no_jogo": false
+   },
+   {
+    "n": 50,
+    "nome": "Boss final dragão alien híbrido",
+    "no_jogo": false
+   }
+  ],
+  "itens_armas_armaduras": [
+   {
+    "n": 1,
+    "nome": "Machado pedra",
+    "no_jogo": true
+   },
+   {
+    "n": 2,
+    "nome": "Picareta pedra",
+    "no_jogo": true
+   },
+   {
+    "n": 3,
+    "nome": "Machado metal",
+    "no_jogo": false
+   },
+   {
+    "n": 4,
+    "nome": "Picareta metal",
+    "no_jogo": false
+   },
+   {
+    "n": 5,
+    "nome": "Foice fibra",
+    "no_jogo": false
+   },
+   {
+    "n": 6,
+    "nome": "Espada madeira",
+    "no_jogo": false
+   },
+   {
+    "n": 7,
+    "nome": "Espada pedra",
+    "no_jogo": false
+   },
+   {
+    "n": 8,
+    "nome": "Espada ferro",
+    "no_jogo": true
+   },
+   {
+    "n": 9,
+    "nome": "Espada aço",
+    "no_jogo": false
+   },
+   {
+    "n": 10,
+    "nome": "Espada dragão",
+    "no_jogo": false
+   },
+   {
+    "n": 11,
+    "nome": "Espada alien",
+    "no_jogo": false
+   },
+   {
+    "n": 12,
+    "nome": "Arco simples",
+    "no_jogo": true
+   },
+   {
+    "n": 13,
+    "nome": "Arco composto",
+    "no_jogo": false
+   },
+   {
+    "n": 14,
+    "nome": "Besta",
+    "no_jogo": false
+   },
+   {
+    "n": 15,
+    "nome": "Flecha normal",
+    "no_jogo": true
+   },
+   {
+    "n": 16,
+    "nome": "Flecha fogo",
+    "no_jogo": true
+   },
+   {
+    "n": 17,
+    "nome": "Flecha veneno",
+    "no_jogo": false
+   },
+   {
+    "n": 18,
+    "nome": "Flecha tranquilizante",
+    "no_jogo": true
+   },
+   {
+    "n": 19,
+    "nome": "Lança pedra",
+    "no_jogo": false
+   },
+   {
+    "n": 20,
+    "nome": "Lança metal",
+    "no_jogo": false
+   },
+   {
+    "n": 21,
+    "nome": "Machado guerra",
+    "no_jogo": false
+   },
+   {
+    "n": 22,
+    "nome": "Martelo guerra",
+    "no_jogo": false
+   },
+   {
+    "n": 23,
+    "nome": "Adaga",
+    "no_jogo": false
+   },
+   {
+    "n": 24,
+    "nome": "Cajado madeira",
+    "no_jogo": false
+   },
+   {
+    "n": 25,
+    "nome": "Cajado cristal",
+    "no_jogo": true
+   },
+   {
+    "n": 26,
+    "nome": "Escudo madeira",
+    "no_jogo": false
+   },
+   {
+    "n": 27,
+    "nome": "Escudo ferro",
+    "no_jogo": false
+   },
+   {
+    "n": 28,
+    "nome": "Escudo torre",
+    "no_jogo": false
+   },
+   {
+    "n": 29,
+    "nome": "Armadura palha",
+    "no_jogo": false
+   },
+   {
+    "n": 30,
+    "nome": "Armadura couro",
+    "no_jogo": false
+   },
+   {
+    "n": 31,
+    "nome": "Armadura ferro",
+    "no_jogo": false
+   },
+   {
+    "n": 32,
+    "nome": "Armadura aço",
+    "no_jogo": false
+   },
+   {
+    "n": 33,
+    "nome": "Armadura dragão",
+    "no_jogo": false
+   },
+   {
+    "n": 34,
+    "nome": "Armadura alien",
+    "no_jogo": false
+   },
+   {
+    "n": 35,
+    "nome": "Capacete chifre",
+    "no_jogo": false
+   },
+   {
+    "n": 36,
+    "nome": "Mochila pequena",
+    "no_jogo": false
+   },
+   {
+    "n": 37,
+    "nome": "Mochila grande",
+    "no_jogo": false
+   },
+   {
+    "n": 38,
+    "nome": "Sela raptor",
+    "no_jogo": true
+   },
+   {
+    "n": 39,
+    "nome": "Sela T-Rex",
+    "no_jogo": true
+   },
+   {
+    "n": 40,
+    "nome": "Sela voador",
+    "no_jogo": true
+   },
+   {
+    "n": 41,
+    "nome": "Poção vida",
+    "no_jogo": true
+   },
+   {
+    "n": 42,
+    "nome": "Poção mana",
+    "no_jogo": false
+   },
+   {
+    "n": 43,
+    "nome": "Poção stamina",
+    "no_jogo": false
+   },
+   {
+    "n": 44,
+    "nome": "Comida assada",
+    "no_jogo": true
+   },
+   {
+    "n": 45,
+    "nome": "Ração domar",
+    "no_jogo": false
+   },
+   {
+    "n": 46,
+    "nome": "Armadilha",
+    "no_jogo": false
+   },
+   {
+    "n": 47,
+    "nome": "Torreta besta",
+    "no_jogo": false
+   },
+   {
+    "n": 48,
+    "nome": "Portal",
+    "no_jogo": false
+   },
+   {
+    "n": 49,
+    "nome": "Forja",
+    "no_jogo": false
+   },
+   {
+    "n": 50,
+    "nome": "Bancada mágica",
+    "no_jogo": false
+   }
+  ],
+  "cristais_poderes": [
+   {
+    "n": 1,
+    "nome": "Cristal branco comum",
+    "no_jogo": false
+   },
+   {
+    "n": 2,
+    "nome": "Verde natureza",
+    "no_jogo": true
+   },
+   {
+    "n": 3,
+    "nome": "Azul água",
+    "no_jogo": true
+   },
+   {
+    "n": 4,
+    "nome": "Vermelho fogo",
+    "no_jogo": true
+   },
+   {
+    "n": 5,
+    "nome": "Amarelo raio",
+    "no_jogo": true
+   },
+   {
+    "n": 6,
+    "nome": "Roxo veneno",
+    "no_jogo": false
+   },
+   {
+    "n": 7,
+    "nome": "Ciano gelo",
+    "no_jogo": true
+   },
+   {
+    "n": 8,
+    "nome": "Laranja terra",
+    "no_jogo": false
+   },
+   {
+    "n": 9,
+    "nome": "Rosa cura",
+    "no_jogo": true
+   },
+   {
+    "n": 10,
+    "nome": "Preto sombra",
+    "no_jogo": true
+   },
+   {
+    "n": 11,
+    "nome": "Dourado luz lendário",
+    "no_jogo": false
+   },
+   {
+    "n": 12,
+    "nome": "Arco-íris mítico",
+    "no_jogo": false
+   },
+   {
+    "n": 13,
+    "nome": "Cristal sangue",
+    "no_jogo": false
+   },
+   {
+    "n": 14,
+    "nome": "Cristal osso",
+    "no_jogo": false
+   },
+   {
+    "n": 15,
+    "nome": "Cristal estrela",
+    "no_jogo": false
+   },
+   {
+    "n": 16,
+    "nome": "Poder bola fogo",
+    "no_jogo": true
+   },
+   {
+    "n": 17,
+    "nome": "Poder raio em cadeia",
+    "no_jogo": true
+   },
+   {
+    "n": 18,
+    "nome": "Poder congelar",
+    "no_jogo": true
+   },
+   {
+    "n": 19,
+    "nome": "Poder cura área",
+    "no_jogo": true
+   },
+   {
+    "n": 20,
+    "nome": "Poder escudo mágico",
+    "no_jogo": true
+   },
+   {
+    "n": 21,
+    "nome": "Poder dash",
+    "no_jogo": true
+   },
+   {
+    "n": 22,
+    "nome": "Poder pulo duplo",
+    "no_jogo": false
+   },
+   {
+    "n": 23,
+    "nome": "Poder voar curto",
+    "no_jogo": false
+   },
+   {
+    "n": 24,
+    "nome": "Poder invisível",
+    "no_jogo": false
+   },
+   {
+    "n": 25,
+    "nome": "Poder teleporte",
+    "no_jogo": false
+   },
+   {
+    "n": 26,
+    "nome": "Poder invocar lobo",
+    "no_jogo": false
+   },
+   {
+    "n": 27,
+    "nome": "Poder invocar esqueleto",
+    "no_jogo": false
+   },
+   {
+    "n": 28,
+    "nome": "Poder transformar lobisomem",
+    "no_jogo": false
+   },
+   {
+    "n": 29,
+    "nome": "Poder transformar dragão",
+    "no_jogo": false
+   },
+   {
+    "n": 30,
+    "nome": "Poder chuva meteoros",
+    "no_jogo": false
+   },
+   {
+    "n": 31,
+    "nome": "Poder terremoto",
+    "no_jogo": false
+   },
+   {
+    "n": 32,
+    "nome": "Poder tsunami",
+    "no_jogo": false
+   },
+   {
+    "n": 33,
+    "nome": "Poder tornado",
+    "no_jogo": false
+   },
+   {
+    "n": 34,
+    "nome": "Poder veneno área",
+    "no_jogo": false
+   },
+   {
+    "n": 35,
+    "nome": "Poder roubar vida",
+    "no_jogo": true
+   },
+   {
+    "n": 36,
+    "nome": "Poder velocidade",
+    "no_jogo": false
+   },
+   {
+    "n": 37,
+    "nome": "Poder força gigante",
+    "no_jogo": false
+   },
+   {
+    "n": 38,
+    "nome": "Poder defesa pedra",
+    "no_jogo": false
+   },
+   {
+    "n": 39,
+    "nome": "Poder visão noturna",
+    "no_jogo": false
+   },
+   {
+    "n": 40,
+    "nome": "Poder respirar água",
+    "no_jogo": false
+   },
+   {
+    "n": 41,
+    "nome": "Poder domar rápido",
+    "no_jogo": false
+   },
+   {
+    "n": 42,
+    "nome": "Poder falar com animal",
+    "no_jogo": false
+   },
+   {
+    "n": 43,
+    "nome": "Poder ressuscitar aliado",
+    "no_jogo": false
+   },
+   {
+    "n": 44,
+    "nome": "Poder portal base",
+    "no_jogo": false
+   },
+   {
+    "n": 45,
+    "nome": "Classe guerreiro",
+    "no_jogo": true
+   },
+   {
+    "n": 46,
+    "nome": "Classe arqueiro",
+    "no_jogo": true
+   },
+   {
+    "n": 47,
+    "nome": "Classe mago",
+    "no_jogo": true
+   },
+   {
+    "n": 48,
+    "nome": "Classe domador",
+    "no_jogo": true
+   },
+   {
+    "n": 49,
+    "nome": "Classe necromante",
+    "no_jogo": true
+   },
+   {
+    "n": 50,
+    "nome": "Ultimate mítico por classe",
+    "no_jogo": false
+   }
+  ]
+ }
+}
