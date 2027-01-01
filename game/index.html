@@ -8,6 +8,7 @@
 </head>
 <body>
 <canvas id="c"></canvas>
+<div id="vignette"></div>
 
 <div id="hud" class="hidden">
   <div id="topbar">
@@ -15,6 +16,7 @@
     <div id="clock">☀ Dia 1 · 08:00</div>
     <div id="fps">60 FPS</div>
   </div>
+  <div id="debug" class="hidden"></div>
   <canvas id="minimap" width="150" height="150"></canvas>
   <div id="bossbar" class="hidden"><div id="bossname">Boss</div><div class="bar"><div id="bossfill"></div></div></div>
   <div id="cross">+</div>
@@ -22,11 +24,11 @@
   <div id="toast"></div>
   <div id="dmgnums"></div>
   <div id="bars">
-    <div class="brow"><span>Vida</span><div class="bar hp"><div id="hpfill"></div></div><b id="hpnum"></b></div>
-    <div class="brow"><span>Stamina</span><div class="bar st"><div id="stfill"></div></div></div>
-    <div class="brow"><span>Fome</span><div class="bar fo"><div id="fofill"></div></div></div>
-    <div class="brow"><span>Mana</span><div class="bar ma"><div id="mafill"></div></div></div>
-    <div class="brow"><span>XP</span><div class="bar xp"><div id="xpfill"></div></div></div>
+    <div class="brow"><span>❤ Vida</span><div class="bar hp"><div id="hpfill"></div></div><b id="hpnum"></b></div>
+    <div class="brow"><span>⚡ Stamina</span><div class="bar st"><div id="stfill"></div></div><b id="stnum"></b></div>
+    <div class="brow"><span>🍖 Fome</span><div class="bar fo"><div id="fofill"></div></div><b id="fonum"></b></div>
+    <div class="brow"><span>🔵 Mana</span><div class="bar ma"><div id="mafill"></div></div><b id="manum"></b></div>
+    <div class="brow"><span>⭐ XP</span><div class="bar xp"><div id="xpfill"></div></div><b id="xpnum"></b></div>
   </div>
   <div id="powers"></div>
   <div id="hotbar"></div>
@@ -37,8 +39,10 @@
 
 <div id="menu">
   <div class="menu-card">
+    <div class="version">v0.3 · performance, gráfico e interface</div>
     <h1>ARKON</h1>
     <p class="sub">Ilha medieval de dinossauros, magia e alienígenas</p>
+    <div class="chips"><span>🦖 Dome e monte</span><span>🔮 Cristais de poder</span><span>👽 Alienígenas</span><span>🏰 Castelo e boss</span></div>
     <label>Nome do personagem <input id="namein" value="Adão" maxlength="16"></label>
     <div class="classes" id="classes"></div>
     <button id="btn-new" class="big">▶ Novo jogo</button>
@@ -49,6 +53,11 @@
         <select id="quality"><option value="baixa">Baixa</option><option value="media" selected>Média</option><option value="alta">Alta</option></select>
       </label>
       <label>Campo de visão <input id="fov" type="range" min="55" max="100" value="70"> <span id="fovv">70°</span></label>
+      <label>Limite de FPS
+        <select id="fpslimit"><option value="0">Sem limite</option><option value="60">60</option><option value="30">30</option></select>
+      </label>
+      <label class="check"><input id="showfps" type="checkbox" checked> Mostrar FPS</label>
+      <label class="check"><input id="vignette-on" type="checkbox" checked> Vinheta leve</label>
     </div>
     <p class="note">Protótipo single-player com aventureiros NPC simulando outros jogadores. O MMORPG online de verdade precisa de servidor e vem nas próximas atualizações.</p>
   </div>
@@ -64,7 +73,7 @@
       <p><b>E</b> coletar, alimentar bicho desmaiado, abrir baú</p>
       <p><b>Q</b> tipo de flecha: normal → fogo → tranquilizante → veneno</p>
       <p><b>Z X B V G</b> poderes de cristal · <b>N</b> teleporte · <b>M</b> invisível · <b>J</b> invocar aliado · <b>K</b> meteoros · <b>L</b> lobisomem · <b>R</b> dash</p>
-      <p><b>Tab / I</b> inventário e fabricação · <b>H</b> construir</p>
+      <p><b>Tab / I</b> inventário (categorias, busca, clique pra usar/equipar) · <b>H</b> construir · <b>F3</b> desempenho</p>
       <p><b>F</b> montar/desmontar bicho domado · <b>T</b> seguir/parado</p>
       <p><b>Esc</b> pausa e salvar</p>
     </div>
@@ -83,7 +92,11 @@
         <select id="quality2"><option value="baixa">Baixa</option><option value="media">Média</option><option value="alta">Alta</option></select>
       </label>
       <label>Campo de visão <input id="fov2" type="range" min="55" max="100" value="70"></label>
+      <label>Limite de FPS
+        <select id="fpslimit2"><option value="0">Sem limite</option><option value="60">60</option><option value="30">30</option></select>
+      </label>
     </div>
+    <p class="note">F3 mostra FPS, draw calls e qualidade em tempo real. A resolução se ajusta sozinha se o FPS cair.</p>
     <button id="btn-menu" class="big alt">Salvar e voltar ao menu</button>
   </div>
 </div>

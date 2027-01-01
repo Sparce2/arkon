@@ -4,7 +4,7 @@ Jogo tipo Ark, **medieval, com dinossauros, magia e alienígenas**, feito para P
 
 Você acorda numa ilha com praia, floresta, montanha com ruína de castelo, vulcão e um cristal alienígena gigante caído do céu. Colete recursos, fabrique ferramentas, dome dinossauros e monte neles, colete cristais de poder, construa sua base e enfrente monstros, aliens e o Rei Esqueleto.
 
-> **Estado atual (v0.2):** protótipo **single-player** jogável do começo ao fim, com aventureiros NPC simulando outros jogadores. O modo online/MMORPG de verdade fica para depois, porque precisa de servidor — a estrutura do jogo já foi feita pensando nisso, sem bloquear o futuro online.
+> **Estado atual (v0.3):** protótipo **single-player** jogável do começo ao fim, com aventureiros NPC simulando outros jogadores. O modo online/MMORPG de verdade fica para depois, porque precisa de servidor — a estrutura do jogo já foi feita pensando nisso, sem bloquear o futuro online.
 
 ## Como jogar
 
@@ -43,7 +43,18 @@ Abrir o arquivo direto com dois cliques pode bloquear o carregamento dos scripts
 | F | Montar / desmontar bicho domado |
 | T | Bicho domado seguir / ficar parado |
 | C | Primeira / terceira pessoa |
-| Esc | Pausa (qualidade, FOV, salvar) |
+| Esc | Pausa (qualidade, FOV, limite de FPS, salvar) |
+| F3 | Desempenho: FPS, draw calls, qualidade, resolução |
+
+## Novidades da v0.3 — performance, gráfico e interface
+
+- **Performance de verdade**: árvores, pedras, arbustos e grama agora são **instanciados** (centenas de objetos viram poucos draw calls; objetos na cena caíram de ~2.233 para ~1.410 na medição interna), materiais e geometrias são reaproveitados em cache, partículas têm **pool** com limite por qualidade, criaturas longe somem e param de animar (**LOD** — na praia são ~40 de 105 visíveis na qualidade média, ~29 na baixa), minimapa e HUD atualizam com menos frequência e o menu não desenha a cena duas vezes.
+- **Resolução dinâmica**: se o FPS cair, a resolução baixa sozinha em degraus e volta quando sobrar desempenho. Qualidade baixa/média/alta muda de verdade distância de visão, névoa, grama, partículas, chuva e nuvens. Novo **limite de FPS 30/60** nas configurações e **F3** mostrando FPS, draw calls, triângulos e resolução.
+- **Gráfico mais bonito**: céu com gradiente, sol e lua de verdade no céu, estrelas à noite, nuvens andando, água com onda simples, cores com tone mapping e **vinheta leve** opcional.
+- **Menu inicial novo**: versão v0.3 visível, identidade medieval/alienígena, classes com ícone, vida, mana e poder inicial, e configurações completas (qualidade, FOV, limite de FPS, mostrar FPS, vinheta) que ficam salvas.
+- **Inventário novo**: categorias (recursos, armas, armaduras, comida, cristais, base), busca de item e receita, descrição em cada item, defesa atual da armadura visível, clique em comida/poção pra usar e clique na arma pra equipar. Saves antigos continuam valendo.
+- **HUD mais limpa**: números em todas as barras, hotbar clicável, poderes com barra de cooldown, prompt e avisos mais legíveis.
+- Contagem honesta das listas: **104 de 250** itens marcados em `data/listas.json` (73 de conteúdo + 31 de técnica de performance/gráfico).
 
 ## Novidades da v0.2
 
@@ -93,4 +104,4 @@ docs/          workflow do GitHub Actions pronto para copiar
 
 - **Online ainda não**: é single-player com NPCs; MMORPG de verdade precisa de servidor e vem depois.
 - Modelos low-poly feitos por código (caixas e primitivas), sem assets externos — leve para rodar bem em PC comum.
-- Nem todos os 250 itens das listas entraram ainda (97 marcados, contando técnica); o resto entra em lotes.
+- Nem todos os 250 itens das listas entraram ainda (104 marcados, contando técnica); o resto entra em lotes.

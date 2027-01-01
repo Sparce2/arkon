@@ -1,11 +1,11 @@
 {
- "descricao": "Listas de 50 itens por categoria passadas pelo Adão em 2026-12-31. 'no_jogo' marca o que já entrou (v0.1 + v0.2); o resto entra nas próximas atualizações, um lote por vez. Online/MMORPG fica para depois, por decisão do Adão.",
+ "descricao": "Listas de 50 itens por categoria passadas pelo Adão em 2026-12-31. 'no_jogo' marca o que já entrou (v0.1 + v0.2 + v0.3); o resto entra nas próximas atualizações, um lote por vez. Online/MMORPG fica para depois, por decisão do Adão.",
  "categorias": {
   "performance_grafico": [
    {
     "n": 1,
     "nome": "LOD de modelo",
-    "no_jogo": false
+    "no_jogo": true
    },
    {
     "n": 2,
@@ -40,7 +40,7 @@
    {
     "n": 8,
     "nome": "Instancing de árvore",
-    "no_jogo": false
+    "no_jogo": true
    },
    {
     "n": 9,
@@ -55,7 +55,7 @@
    {
     "n": 11,
     "nome": "Pool de partículas",
-    "no_jogo": false
+    "no_jogo": true
    },
    {
     "n": 12,
@@ -65,7 +65,7 @@
    {
     "n": 13,
     "nome": "Resolução dinâmica",
-    "no_jogo": false
+    "no_jogo": true
    },
    {
     "n": 14,
@@ -80,7 +80,7 @@
    {
     "n": 16,
     "nome": "Céu shader leve",
-    "no_jogo": false
+    "no_jogo": true
    },
    {
     "n": 17,
@@ -110,7 +110,7 @@
    {
     "n": 22,
     "nome": "Pedra instanciada",
-    "no_jogo": false
+    "no_jogo": true
    },
    {
     "n": 23,
@@ -185,7 +185,7 @@
    {
     "n": 37,
     "nome": "Vignette leve",
-    "no_jogo": false
+    "no_jogo": true
    },
    {
     "n": 38,

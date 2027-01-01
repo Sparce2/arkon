@@ -1,5 +1,5 @@
 'use strict';
-/* ARKON v0.2 — protótipo single-player (online depois).
+/* ARKON v0.3 — protótipo single-player (online depois).
    Ilha medieval com dinossauros, magia e alienígenas. Three.js, modelos low-poly por código. */
 const $=id=>document.getElementById(id);
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -22,8 +22,24 @@ const ITEMS={
  flecha:['➶','Flecha'],flecha_fogo:['🔥','Flecha Fogo'],flecha_tranq:['💤','Flecha Tranq.'],
  pocao_vida:['🧪','Poção Vida'],comida:['🍗','Comida Assada'],sela:['🐎','Sela'],
  fundacao:['⬛','Fundação'],parede:['🧱','Parede'],porta:['🚪','Porta'],fogueira:['🔥','Fogueira'],bau:['📦','Baú'],flecha_veneno:['☠','Flecha Veneno'],racao:['🥩','Ração de Doma'],
- armadura_couro:['🥋','Armadura de Couro'],armadura_ferro:['🛡','Armadura de Ferro'],
+ armadura_couro:['🥋','Armadura de Couro'],armadura_ferro:['⛓','Armadura de Ferro'],
  escudo_ferro:['🛡','Escudo de Ferro'],cristal_veneno:['🟣','Cristal Veneno'],cristal_terra:['🟠','Cristal Terra']};
+const ITEM_DESC={madeira:'Recurso de construção e fabricação',pedra:'Recurso de construção e fabricação',
+ fibra:'Recurso para arco, sela e armadura',fruta:'Comida e isca de doma (U come)',carne:'Comida de carnívoro e ração',
+ couro:'Para sela e armaduras',metal:'Para armas e armadura de ferro',osso:'Drop de esqueleto',
+ flecha:'Munição do arco e da besta',flecha_fogo:'Queima o alvo',flecha_tranq:'Derruba bicho pra domar',
+ flecha_veneno:'Envenena o alvo aos poucos',pocao_vida:'U usa: cura 60 de vida',comida:'U come: fome cheia +15 vida',
+ sela:'Necessária pra montar em bicho domado',fundacao:'Peça de base (H coloca)',parede:'Peça de base (H coloca)',
+ porta:'Peça de base (H coloca)',fogueira:'Luz e calor na base (H coloca)',bau:'Guarda recursos (E perto dele)',
+ racao:'Alimentar com ela doma muito mais rápido',armadura_couro:'Defesa: -25% de dano recebido',
+ armadura_ferro:'Defesa: -45% de dano recebido',escudo_ferro:'Defesa extra: -15% de dano recebido'};
+const ITEM_CAT={madeira:'recursos',pedra:'recursos',fibra:'recursos',couro:'recursos',metal:'recursos',osso:'recursos',
+ fruta:'comida',carne:'comida',comida:'comida',pocao_vida:'comida',racao:'comida',
+ flecha:'armas',flecha_fogo:'armas',flecha_tranq:'armas',flecha_veneno:'armas',
+ armadura_couro:'armaduras',armadura_ferro:'armaduras',escudo_ferro:'armaduras',sela:'armaduras',
+ fundacao:'base',parede:'base',porta:'base',fogueira:'base',bau:'base'};
+function itemCat(id){return id.startsWith('cristal_')?'cristais':(ITEM_CAT[id]||'recursos')}
+function itemDesc(id){return id.startsWith('cristal_')?'Cristal de poder: libera poderes de magia':(ITEM_DESC[id]||'')}
 const RECIPES=[
  {id:'machado',nome:'Machado de Pedra',custo:{madeira:2,pedra:2},desc:'Coleta madeira rápido'},
  {id:'picareta',nome:'Picareta de Pedra',custo:{madeira:2,pedra:3},desc:'Coleta pedra e metal'},
@@ -83,7 +99,14 @@ const P={pos:null,velY:0,hp:120,maxhp:120,stam:100,fome:100,mana:60,maxmana:60,x
  nome:'Adão',classe:'guerreiro',inv:{madeira:0,pedra:0,fibra:0,fruta:5,carne:0,couro:0,metal:0},
  armas:{machado:true},shieldT:0,atkT:0,hurtT:0,mounted:null,group:null,legs:[],arms:[],invisT:0,loboT:0};
 let creatures=[],nodes=[],projectiles=[],particles=[],structures=[],npcs=[],colliders=[];
-let boss=null,saveTimer=0,rain=null,rainT=70,raining=false,grassTufts=[];
+let boss=null,saveTimer=0,rain=null,rainT=70,raining=false,grassTufts=[],grassData=[],grassMesh=null;
+let skyDome=null,sunBall=null,moonBall=null,stars=null,clouds=[];
+let quality='media',dynRatio=1,fpsLimit=0,showFps=true,debugOn=false,frameNo=0,lastRender=0;
+let invFilter='todos',invSearch='';
+const particlePool=[];
+const QUAL={baixa:{pr:1,fogNear:55,fogFar:230,view:115,grass:38,part:90,rain:260},
+ media:{pr:1.5,fogNear:80,fogFar:340,view:165,grass:58,part:170,rain:500},
+ alta:{pr:2,fogNear:105,fogFar:430,view:250,grass:78,part:260,rain:500}};
 const WORLD_R=235;
 function groundY(x,z){
  const d=Math.hypot(x,z);
@@ -94,21 +117,62 @@ function groundY(x,z){
  const edge=clamp((WORLD_R-d)/55,0,1);
  return -4+ (h+7)*edge*edge;
 }
-function mat(c){return new THREE.MeshLambertMaterial({color:c})}
-function box(w,h,d,c,x=0,y=0,z=0){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(c));m.position.set(x,y,z);return m}
-function cone(r,h,c,x=0,y=0,z=0){const m=new THREE.Mesh(new THREE.ConeGeometry(r,h,7),mat(c));m.position.set(x,y,z);return m}
-function sph(r,c,x=0,y=0,z=0){const m=new THREE.Mesh(new THREE.SphereGeometry(r,10,8),mat(c));m.position.set(x,y,z);return m}
+const _matCache={},_basicCache={},_geoCache={};
+function mat(c){return _matCache[c]||(_matCache[c]=new THREE.MeshLambertMaterial({color:c}))}
+function basicMat(c){return _basicCache[c]||(_basicCache[c]=new THREE.MeshBasicMaterial({color:c}))}
+function geoBox(w,h,d){const k='b'+w+','+h+','+d;return _geoCache[k]||(_geoCache[k]=new THREE.BoxGeometry(w,h,d))}
+function geoCone(r,h){const k='c'+r+','+h;return _geoCache[k]||(_geoCache[k]=new THREE.ConeGeometry(r,h,7))}
+function geoSph(r){const k='s'+r;return _geoCache[k]||(_geoCache[k]=new THREE.SphereGeometry(r,10,8))}
+function box(w,h,d,c,x=0,y=0,z=0){const m=new THREE.Mesh(geoBox(w,h,d),mat(c));m.position.set(x,y,z);return m}
+function cone(r,h,c,x=0,y=0,z=0){const m=new THREE.Mesh(geoCone(r,h),mat(c));m.position.set(x,y,z);return m}
+function sph(r,c,x=0,y=0,z=0){const m=new THREE.Mesh(geoSph(r),mat(c));m.position.set(x,y,z);return m}
+function setInstance(mesh,i,x,y,z,ry,sx,sy,sz){
+ const d=setInstance._d||(setInstance._d=new THREE.Object3D());
+ d.position.set(x,y,z);d.rotation.set(0,ry||0,0);d.scale.set(sx,sy,sz);
+ d.updateMatrix();mesh.setMatrixAt(i,d.matrix);mesh.instanceMatrix.needsUpdate=true;
+}
+function refreshNodeInstance(n,f){
+ if(!n.inst)return;
+ for(const part of n.inst.parts)
+  setInstance(part.mesh,n.inst.index,n.pos.x,n.pos.y+part.dy*f,n.pos.z,n.inst.ry,
+   part.sx*f,part.sy*f,part.sz*f);
+}
 
 /* ---------- mundo ---------- */
 function buildWorld(){
  scene=new THREE.Scene();
  scene.fog=new THREE.Fog(0xa8c8e0,90,340);
  camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,0.1,900);
- renderer=new THREE.WebGLRenderer({canvas:$('c'),antialias:true});
+ renderer=new THREE.WebGLRenderer({canvas:$('c'),antialias:true,powerPreference:'high-performance'});
  renderer.setSize(innerWidth,innerHeight);
  applyQuality($('quality').value);
  hemi=new THREE.HemisphereLight(0xcfe8ff,0x3a5a34,0.95);scene.add(hemi);
  sun=new THREE.DirectionalLight(0xfff2cc,1.25);scene.add(sun);
+ // ceu com gradiente (shader leve, 1 objeto)
+ skyDome=new THREE.Mesh(new THREE.SphereGeometry(760,18,12),new THREE.ShaderMaterial({
+  side:THREE.BackSide,depthWrite:false,fog:false,
+  uniforms:{top:{value:new THREE.Color(0x3d7dc4)},bot:{value:new THREE.Color(0xa8d4f0)}},
+  vertexShader:'varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
+  fragmentShader:'uniform vec3 top;uniform vec3 bot;varying vec3 vP;'+
+   'void main(){float h=clamp(normalize(vP).y*1.6+0.28,0.0,1.0);gl_FragColor=vec4(mix(bot,top,h),1.0);}'}));
+ scene.add(skyDome);
+ sunBall=new THREE.Mesh(geoSph(26),basicMat(0xffdf7a));scene.add(sunBall);
+ moonBall=new THREE.Mesh(geoSph(17),basicMat(0xe8eef7));scene.add(moonBall);
+ {const sg=new THREE.BufferGeometry(),sp=new Float32Array(420*3);
+  for(let i=0;i<420;i++){const a=rand(0,6.283),e=rand(0.08,1.4),r=720;
+   sp[i*3]=Math.cos(a)*Math.cos(e)*r;sp[i*3+1]=Math.sin(e)*r;sp[i*3+2]=Math.sin(a)*Math.cos(e)*r}
+  sg.setAttribute('position',new THREE.BufferAttribute(sp,3));
+  stars=new THREE.Points(sg,new THREE.PointsMaterial({color:0xffffff,size:2.2,sizeAttenuation:false,
+   transparent:true,opacity:0,fog:false}));
+  scene.add(stars)}
+ for(let i=0;i<20;i++){ // nuvens baixas e leves
+  const g=new THREE.Group(),cm=new THREE.MeshLambertMaterial({color:0xffffff,transparent:true,opacity:0.82});
+  const n=3+(Math.random()*3|0);
+  for(let j=0;j<n;j++){const b=new THREE.Mesh(geoSph(rand(4,8)),cm);
+   b.position.set(j*rand(4,7)-n*3,rand(-1,1),rand(-3,3));b.scale.y=0.42;g.add(b)}
+  g.position.set(rand(-320,320),rand(72,105),rand(-320,320));
+  scene.add(g);clouds.push(g);
+ }
  // terreno com cor por altura
  const seg=110,size=WORLD_R*2+160;
  const geo=new THREE.PlaneGeometry(size,size,seg,seg);geo.rotateX(-Math.PI/2);
@@ -130,13 +194,16 @@ function buildWorld(){
    new THREE.MeshLambertMaterial({color:0x2277bb,transparent:true,opacity:0.72}));
  water.rotation.x=-Math.PI/2;water.position.y=0.55;scene.add(water);
  scatterNature();buildCastle();buildAlienCrystal();buildVolcano();
- // grama só perto do jogador (performance): tufos ligam/desligam por distância
- for(let i=0;i<420;i++){
-  const a=rand(0,6.3),r=rand(10,WORLD_R-16),x=Math.cos(a)*r,z=Math.sin(a)*r,y=groundY(x,z);
+ // grama instanciada (1 draw call) e só perto do jogador
+ grassData=[];
+ for(let i=0;i<900;i++){
+  const a=rand(0,6.3),r=rand(8,WORLD_R-14),x=Math.cos(a)*r,z=Math.sin(a)*r,y=groundY(x,z);
   if(y<1.3||y>12)continue;
-  const t=cone(0.32,0.85,Math.random()<0.5?0x43a047:0x66bb4a,x,y+0.4,z);
-  scene.add(t);grassTufts.push(t);
+  grassData.push({x,y,z,s:rand(0.8,1.7),ry:rand(0,6.3)});
  }
+ grassMesh=new THREE.InstancedMesh(geoCone(0.34,0.9),mat(0x4da84b),420);
+ grassMesh.frustumCulled=false;scene.add(grassMesh);
+ updateGrass();
  // chuva com poucas partículas (500 pontos, reaproveitados)
  const rg=new THREE.BufferGeometry(),rp=new Float32Array(500*3);
  for(let i=0;i<500;i++){rp[i*3]=rand(-45,45);rp[i*3+1]=rand(0,35);rp[i*3+2]=rand(-45,45)}
@@ -145,36 +212,62 @@ function buildWorld(){
  rain.visible=false;scene.add(rain);
  makePlayer();spawnCreatures();spawnNPCs();
 }
+function updateGrass(){
+ if(!grassMesh||!P.pos)return;
+ const lim=QUAL[quality].grass,lim2=lim*lim;let n=0;
+ for(const g of grassData){
+  if(n>=420)break;
+  const dx=g.x-P.pos.x,dz=g.z-P.pos.z;
+  if(dx*dx+dz*dz>lim2)continue;
+  setInstance(grassMesh,n++,g.x,g.y+0.42*g.s,g.z,g.ry,g.s,g.s,g.s);
+ }
+ grassMesh.count=n;
+}
 function scatterNature(){
- const trunkG=new THREE.CylinderGeometry(0.28,0.42,2.6,6),leafG=new THREE.ConeGeometry(1.9,4.6,7);
- const trunkM=mat(0x6b4423),leafM=mat(0x2e7d32),leafM2=mat(0x43a047);
+ // arvores/pedras/arbustos instanciados: centenas de objetos viram poucos draw calls.
+ // O node continua existindo (coleta/doma nao mudam); so a parte visual e instanciada.
+ const arvores=[],pedras=[],metais=[],arbustos=[];
  let placed=0,tries=0;
  while(placed<240&&tries<3000){
   tries++;const a=rand(0,Math.PI*2),r=rand(18,WORLD_R-14),x=Math.cos(a)*r,z=Math.sin(a)*r,y=groundY(x,z);
   if(y<1.4||y>13)continue;
-  const t=new THREE.Group();
-  const tr=new THREE.Mesh(trunkG,trunkM);tr.position.y=1.3;t.add(tr);
-  const lf=new THREE.Mesh(leafG,Math.random()<0.5?leafM:leafM2);lf.position.y=4.4;lf.scale.setScalar(rand(0.8,1.5));t.add(lf);
-  t.position.set(x,y,z);t.rotation.y=rand(0,6.3);scene.add(t);
-  nodes.push({tipo:'arvore',pos:t.position,group:t,hp:60,restante:5});
-  colliders.push({x,z,r:0.8});placed++;
+  const n={tipo:'arvore',pos:new THREE.Vector3(x,y,z),hp:60,restante:5,ry:rand(0,6.3),ls:rand(0.8,1.5)};
+  nodes.push(n);arvores.push(n);colliders.push({x,z,r:0.8});placed++;
  }
  for(let i=0;i<90;i++){
   const a=rand(0,Math.PI*2),r=rand(15,WORLD_R-12),x=Math.cos(a)*r,z=Math.sin(a)*r,y=groundY(x,z);
   if(y<0.9)continue;
   const metal=Math.random()<0.3;
-  const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(rand(0.8,1.7)),
-    mat(metal?0x9a7b4f:0x8d8d8d));
-  rock.position.set(x,y+0.5,z);rock.rotation.set(rand(0,3),rand(0,3),0);scene.add(rock);
-  nodes.push({tipo:metal?'metal':'pedra',pos:rock.position,group:rock,hp:70,restante:5});
-  colliders.push({x,z,r:1.1});
+  const n={tipo:metal?'metal':'pedra',pos:new THREE.Vector3(x,y,z),hp:70,restante:5,
+   ry:rand(0,6.3),ls:rand(0.8,1.7)};
+  nodes.push(n);(metal?metais:pedras).push(n);colliders.push({x,z,r:1.1});
  }
- for(let i=0;i<110;i++){ // arbustos de fibra/fruta
+ for(let i=0;i<110;i++){
   const a=rand(0,Math.PI*2),r=rand(12,WORLD_R-16),x=Math.cos(a)*r,z=Math.sin(a)*r,y=groundY(x,z);
   if(y<1.3||y>12)continue;
-  const b=sph(rand(0.55,0.95),Math.random()<0.5?0x558b2f:0x7cb342,x,y+0.55,z);scene.add(b);
-  nodes.push({tipo:'arbusto',pos:b.position,group:b,hp:20,restante:4});
+  const n={tipo:'arbusto',pos:new THREE.Vector3(x,y,z),hp:20,restante:4,ry:rand(0,6.3),ls:rand(0.55,0.95)};
+  nodes.push(n);arbustos.push(n);
  }
+ const mk=(geo,material,list,parts)=>{
+  if(!list.length)return null;
+  const mesh=new THREE.InstancedMesh(geo,material,list.length);
+  mesh.frustumCulled=false;scene.add(mesh);return mesh;
+ };
+ const trunkMesh=mk(new THREE.CylinderGeometry(0.28,0.42,2.6,6),mat(0x6b4423),arvores);
+ const leafMesh=mk(new THREE.ConeGeometry(1.9,4.6,7),mat(0x2e7d32),arvores);
+ arvores.forEach((n,i)=>{
+  n.inst={index:i,ry:n.ry,parts:[
+   {mesh:trunkMesh,dy:1.3,sx:1,sy:1,sz:1},
+   {mesh:leafMesh,dy:4.4,sx:n.ls,sy:n.ls,sz:n.ls}]};
+  refreshNodeInstance(n,1);
+ });
+ const rockGeo=new THREE.DodecahedronGeometry(1);
+ const pedraMesh=mk(rockGeo,mat(0x8d8d8d),pedras);
+ const metalMesh=mk(rockGeo,mat(0x9a7b4f),metais);
+ pedras.forEach((n,i)=>{n.inst={index:i,ry:n.ry,parts:[{mesh:pedraMesh,dy:0.5,sx:n.ls,sy:n.ls,sz:n.ls}]};refreshNodeInstance(n,1)});
+ metais.forEach((n,i)=>{n.inst={index:i,ry:n.ry,parts:[{mesh:metalMesh,dy:0.5,sx:n.ls,sy:n.ls,sz:n.ls}]};refreshNodeInstance(n,1)});
+ const bushMesh=mk(geoSph(1),mat(0x558b2f),arbustos);
+ arbustos.forEach((n,i)=>{n.inst={index:i,ry:n.ry,parts:[{mesh:bushMesh,dy:0.55,sx:n.ls,sy:n.ls*0.85,sz:n.ls}]};refreshNodeInstance(n,1)});
  const crys=[['cristal_fogo',0xff4422,150,-120],['cristal_gelo',0x55bbff,-120,-110],
   ['cristal_raio',0xffdd33,120,90],['cristal_natureza',0x33cc66,-60,80],
   ['cristal_cura',0xff88bb,30,-60],['cristal_sombra',0x7733bb,-150,40],
@@ -182,7 +275,7 @@ function scatterNature(){
  for(const [id,cor,cx,cz] of crys)for(let i=0;i<7;i++){
   const x=cx+rand(-26,26),z=cz+rand(-26,26),y=Math.max(groundY(x,z),0.8);
   const m=new THREE.Mesh(new THREE.OctahedronGeometry(rand(0.5,1.0)),
-    new THREE.MeshBasicMaterial({color:cor}));
+    basicMat(cor));
   m.position.set(x,y+1,z);m.rotation.y=rand(0,3);scene.add(m);
   nodes.push({tipo:id,pos:m.position,group:m,hp:40,restante:3,spin:true});
  }
@@ -355,11 +448,13 @@ function spawnCreature(tipo,x,z,opts={}){
  const y=s.voa?groundY(x,z)+rand(7,13):groundY(x,z);
  g.position.set(x,y,z);scene.add(g);
  // barra de vida
- const bg=new THREE.Mesh(new THREE.PlaneGeometry(1.6,0.2),new THREE.MeshBasicMaterial({color:0x222222,side:THREE.DoubleSide}));
- const fg=new THREE.Mesh(new THREE.PlaneGeometry(1.54,0.14),new THREE.MeshBasicMaterial({color:0x44dd55,side:THREE.DoubleSide}));
+ const bg=new THREE.Mesh(geoBox(1.6,0.2,0.02),basicMat(0x222222));
+ const fg=new THREE.Mesh(geoBox(1.54,0.14,0.03),new THREE.MeshBasicMaterial({color:0x44dd55}));
  bg.position.y=2.9;fg.position.set(0,2.9,0.01);g.add(bg,fg);
- const sombra=new THREE.Mesh(new THREE.CircleGeometry(1.15,18),
-   new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:0.28,depthWrite:false}));
+ const sombra=new THREE.Mesh(spawnCreature._shadowGeo||
+   (spawnCreature._shadowGeo=new THREE.CircleGeometry(1.15,18)),
+   spawnCreature._shadowMat||(spawnCreature._shadowMat=
+   new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:0.28,depthWrite:false})));
  sombra.rotation.x=-Math.PI/2;sombra.position.y=0.06;g.add(sombra);
  const c={tipo,s,group:g,pos:g.position,hp:s.hp*(opts.hpMul||1),maxhp:s.hp*(opts.hpMul||1),
    yaw:rand(0,6.3),state:'vagar',t:rand(0,3),atkT:0,torpor:0,torporMax:s.hp*0.9,
@@ -432,27 +527,71 @@ function craft(r){
  openPanel('inv');updateHUD();
 }
 function custoTxt(c){return Object.entries(c).map(([k,v])=>`${ITEMS[k]?ITEMS[k][1]:k} x${v}`).join(', ')}
+function useItem(id){
+ if(id==='pocao_vida'&&(P.inv[id]||0)>0&&P.hp<P.maxhp){P.inv[id]--;
+  P.hp=Math.min(P.maxhp,P.hp+60);toast('🧪 +60 de vida')}
+ else if(id==='comida'&&(P.inv[id]||0)>0){P.inv[id]--;P.fome=100;
+  P.hp=Math.min(P.maxhp,P.hp+15);toast('🍗 Comeu! Fome cheia.')}
+ else if(id==='fruta'&&(P.inv[id]||0)>0){P.inv[id]--;P.fome=Math.min(100,P.fome+35);
+  toast('🍎 Comeu uma fruta.')}
+ else return;
+ updateHUD();openPanel('inv');
+}
 function openPanel(kind){
  const p=$('panel');p.classList.remove('hidden');paused=true;
  if(kind==='inv'){
-  const itens=Object.entries(P.inv).filter(([,v])=>v>0);
-  p.innerHTML=`<h2>🎒 Inventário — ${P.nome} (${CLASSES[P.classe].nome}, nível ${P.nivel})</h2>
-   <div class="invgrid">${itens.length?itens.map(([k,v])=>
-     `<div class="inv"><div class="ic">${ITEMS[k]?ITEMS[k][0]:'?'}</div>${ITEMS[k]?ITEMS[k][1]:k}<br><b>x${v}</b></div>`).join('')
-     :'<p>Vazio. Colete com E perto de árvore, pedra e arbusto.</p>'}</div>
+  const cats=[['todos','Todos'],['recursos','Recursos'],['armas','Armas e flechas'],
+   ['armaduras','Armaduras'],['comida','Comida'],['cristais','Cristais'],['base','Base']];
+  const busca=invSearch.trim().toLowerCase();
+  const itens=Object.entries(P.inv).filter(([k,v])=>v>0&&ITEMS[k])
+   .filter(([k])=>invFilter==='todos'||itemCat(k)===invFilter)
+   .filter(([k])=>!busca||ITEMS[k][1].toLowerCase().includes(busca))
+   .sort((a,b)=>ITEMS[a[0]][1].localeCompare(ITEMS[b[0]][1]));
+  const armasTem=WEAPONS.filter(w=>P.armas[w.id]);
+  const receitas=RECIPES.map((r,i)=>[r,i])
+   .filter(([r])=>!busca||r.nome.toLowerCase().includes(busca));
+  p.innerHTML=`<button class="panel-x" id="panel-close" title="Fechar (Esc)">✕</button>
+   <h2>🎒 Inventário — ${P.nome} (${CLASSES[P.classe].nome}, nível ${P.nivel})</h2>
+   <div class="invtop">
+    <div class="equip">🛡 Defesa atual: <b>-${defesaAtual()}% de dano</b><br>
+     <small>${(P.inv.armadura_ferro||0)>0?'⛓ Armadura de Ferro':(P.inv.armadura_couro||0)>0?'🥋 Armadura de Couro':'Sem armadura'}${(P.inv.escudo_ferro||0)>0?' + 🛡 Escudo de Ferro':''}</small></div>
+    <input id="inv-search" type="search" placeholder="🔎 Buscar item ou receita..." value="${invSearch.replace(/"/g,'&quot;')}">
+   </div>
+   <div class="invfilters">${cats.map(([id,nome])=>
+     `<button data-filter="${id}" class="${invFilter===id?'sel':''}">${nome}</button>`).join('')}</div>
+   <div class="invgrid">${itens.length?itens.map(([k,v])=>{
+     const usavel=['pocao_vida','comida','fruta'].includes(k);
+     return `<div class="inv ${usavel?'usavel':''}" ${usavel?`data-use="${k}"`:''}
+      title="${ITEMS[k][1]} — ${itemDesc(k)}${usavel?' (clique pra usar)':''}">
+      <div class="ic">${ITEMS[k][0]}</div>${ITEMS[k][1]}<br><b>x${v}</b>
+      <small>${itemDesc(k)}</small></div>`}).join('')
+     :'<p>Nada aqui. Colete com E perto de árvore, pedra e arbusto, ou limpe a busca/filtro.</p>'}</div>
+   <h3>⚔ Armas na hotbar <small>(clique pra equipar)</small></h3>
+   <div class="invfilters">${armasTem.map(w=>
+     `<button data-equip="${WEAPONS.indexOf(w)}" class="${WEAPONS[weaponIdx]===w?'sel':''}">${w.ic} ${w.nome} · dano ${w.dano}</button>`).join('')}</div>
    <h2 style="margin-top:16px">🔨 Fabricação</h2>
-   <div class="recipes">${RECIPES.map((r,i)=>
+   <div class="recipes">${receitas.length?receitas.map(([r,i])=>
      `<div class="recipe"><button data-craft="${i}" ${temCusto(r.custo)?'':'disabled'}>Fazer</button>
-      <b>${r.nome}</b><br><small>${r.desc}<br>Custo: ${custoTxt(r.custo)}</small></div>`).join('')}</div>
-   <p><small>Tab/I/Esc fecha · U usa poção/comida · H construir</small></p>`;
+      <b>${r.nome}</b><br><small>${r.desc}<br>Custo: ${custoTxt(r.custo)}</small></div>`).join('')
+     :'<p>Nenhuma receita com esse nome.</p>'}</div>
+   <p><small>Tab/I/Esc fecha · clique em comida/poção pra usar · U usa rápido · H construir</small></p>`;
+  $('panel-close').onclick=closePanel;
   p.querySelectorAll('[data-craft]').forEach(b=>b.onclick=()=>craft(RECIPES[+b.dataset.craft]));
+  p.querySelectorAll('[data-filter]').forEach(b=>b.onclick=()=>{invFilter=b.dataset.filter;openPanel('inv')});
+  p.querySelectorAll('[data-use]').forEach(el=>el.onclick=()=>useItem(el.dataset.use));
+  p.querySelectorAll('[data-equip]').forEach(b=>b.onclick=()=>{weaponIdx=+b.dataset.equip;updateHUD();openPanel('inv')});
+  const si=$('inv-search');
+  si.oninput=()=>{invSearch=si.value;const pos=si.selectionStart;openPanel('inv');
+   const n=$('inv-search');n.focus();n.setSelectionRange(pos,pos)};
  }else if(kind==='build'){
   const pecas=['fundacao','parede','porta','fogueira','bau'];
-  p.innerHTML=`<h2>🏠 Construir</h2><p>Escolha a peça; ela é colocada na sua frente.</p>
+  p.innerHTML=`<button class="panel-x" id="panel-close" title="Fechar (Esc)">✕</button>
+   <h2>🏠 Construir</h2><p>Escolha a peça; ela é colocada na sua frente.</p>
    <div class="recipes">${pecas.map(id=>
      `<div class="recipe"><button data-build="${id}" ${(P.inv[id]||0)>0?'':'disabled'}>Colocar</button>
-      <b>${ITEMS[id][0]} ${ITEMS[id][1]}</b> x${P.inv[id]||0}</div>`).join('')}</div>
+      <b>${ITEMS[id][0]} ${ITEMS[id][1]}</b> x${P.inv[id]||0}<br><small>${itemDesc(id)}</small></div>`).join('')}</div>
    <p><small>Fabrique peças no inventário (Tab). H/Esc fecha.</small></p>`;
+  $('panel-close').onclick=closePanel;
   p.querySelectorAll('[data-build]').forEach(b=>b.onclick=()=>placeStructure(b.dataset.build));
  }
 }
@@ -477,30 +616,51 @@ function placeStructure(id){
 }
 
 /* ---------- HUD ---------- */
+function defesaAtual(){
+ let d=0;
+ if((P.inv.armadura_ferro||0)>0)d+=45;else if((P.inv.armadura_couro||0)>0)d+=25;
+ if((P.inv.escudo_ferro||0)>0)d+=15;
+ return Math.min(60,d);
+}
 function updateHUD(){
  $('pname').textContent=P.nome;$('pclass').textContent=CLASSES[P.classe].nome;
  $('plevel').textContent=P.nivel;
  $('hpfill').style.width=clamp(P.hp/P.maxhp*100,0,100)+'%';
  $('hpnum').textContent=Math.ceil(P.hp)+'/'+P.maxhp;
- $('stfill').style.width=P.stam+'%';$('fofill').style.width=P.fome+'%';
+ $('stfill').style.width=P.stam+'%';$('stnum').textContent=Math.round(P.stam);
+ $('fofill').style.width=P.fome+'%';$('fonum').textContent=Math.round(P.fome);
  $('mafill').style.width=clamp(P.mana/P.maxmana*100,0,100)+'%';
+ $('manum').textContent=Math.floor(P.mana)+'/'+P.maxmana;
  $('xpfill').style.width=clamp(P.xp/(P.nivel*100)*100,0,100)+'%';
- $('hotbar').innerHTML=WEAPONS.map((w,i)=>{
-  const tem=P.armas[w.id];
-  let extra='';
-  if(w.id==='arco'||w.id==='besta')extra=`<div class="n">${P.inv[arrowType]||0}</div>`;
-  return `<div class="slot ${i===weaponIdx?'sel':''}" style="${tem?'':'opacity:.35'}">
-   <span class="k">${i+1}</span><div class="ic">${w.ic}</div>${tem?w.nome:'—'}${extra}</div>`}).join('');
- const pw=Object.entries(POWERS).filter(([id])=>id!=='sombra'||P.classe==='necromante');
- $('powers').innerHTML=pw.map(([id,p])=>{
-  const tem=temPoder(id);
-  const cd=Math.max(0,(p._cdEnd||0)-performance.now()/1000);
-  return `<div class="pw ${tem&&cd<=0?'ready':''}" style="${tem?'':'opacity:.4'}">
-   <b>${p.tecla}</b> ${p.nome} <small>${cd>0?cd.toFixed(1)+'s':p.mana+' mana'}</small></div>`}).join('')
-  +`<div class="pw"><b>Q</b> Flecha: ${ITEMS[arrowType][1]}</div>`;
+ $('xpnum').textContent=Math.floor(P.xp)+'/'+(P.nivel*100);
+ // hotbar/poderes so remontam quando algo muda (menos custo por segundo)
+ const now=performance.now()/1000;
+ const sig=weaponIdx+'|'+arrowType+'|'+(P.inv[arrowType]||0)+'|'+
+  WEAPONS.map(w=>P.armas[w.id]?1:0).join('')+'|'+
+  Object.entries(POWERS).map(([id,pw])=>temPoder(id)?Math.ceil(Math.max(0,(pw._cdEnd||0)-now)*2):'x').join(',');
+ if(updateHUD._sig!==sig){
+  updateHUD._sig=sig;
+  $('hotbar').innerHTML=WEAPONS.map((w,i)=>{
+   const tem=P.armas[w.id];
+   let extra='';
+   if(w.id==='arco'||w.id==='besta')extra=`<div class="n">${P.inv[arrowType]||0}</div>`;
+   return `<div class="slot ${i===weaponIdx?'sel':''}" data-slot="${i}" title="${w.nome} — dano ${w.dano}"
+    style="${tem?'':'opacity:.35'}"><span class="k">${i+1}</span><div class="ic">${w.ic}</div>${tem?w.nome:'—'}${extra}</div>`}).join('');
+  document.querySelectorAll('[data-slot]').forEach(el=>el.onclick=()=>{
+   weaponIdx=+el.dataset.slot;updateHUD()});
+  const pw=Object.entries(POWERS).filter(([id])=>id!=='sombra'||P.classe==='necromante');
+  $('powers').innerHTML=pw.map(([id,pw2])=>{
+   const tem=temPoder(id);
+   const cd=Math.max(0,(pw2._cdEnd||0)-now);
+   const pct=cd>0?clamp(cd/pw2.cd*100,0,100):0;
+   return `<div class="pw ${tem&&cd<=0?'ready':''}" style="${tem?'':'opacity:.4'}" title="${pw2.nome}">
+    <b>${pw2.tecla}</b> ${pw2.nome} <small>${cd>0?cd.toFixed(1)+'s':pw2.mana+' mana'}</small>
+    <div class="cdbar"><div style="width:${pct}%"></div></div></div>`}).join('')
+   +`<div class="pw"><b>Q</b> Flecha: ${ITEMS[arrowType][1]} <small>x${P.inv[arrowType]||0}</small></div>`;
+ }
  const mi=$('mountinfo');
  if(P.mounted){mi.classList.remove('hidden');
-  mi.textContent=`Montado em ${P.mounted.nome} · F desmontar · Shift correr${P.mounted.s.voa?' · Espaço subir / Ctrl descer':''}`}
+  mi.textContent=`🐎 Montado em ${P.mounted.nome} · F desmontar · Shift correr${P.mounted.s.voa?' · Espaço subir / Ctrl descer':''}`}
  else mi.classList.add('hidden');
 }
 function dmgNum(txt,cor='#ffe27a'){
@@ -517,11 +677,14 @@ function gainXP(q){
 
 /* ---------- combate e poderes ---------- */
 function burst(pos,cor,n=16,vel=4){
- if(particles.length>200)return; // partícula máxima
+ const max=QUAL[quality].part;
+ if(particles.length>=max)return;
+ n=Math.min(n,max-particles.length);
  for(let i=0;i<n;i++){
-  const m=new THREE.Mesh(new THREE.BoxGeometry(0.14,0.14,0.14),
-    new THREE.MeshBasicMaterial({color:cor}));
-  m.position.copy(pos);scene.add(m);
+  let m=particlePool.pop();
+  if(!m)m=new THREE.Mesh(geoBox(0.14,0.14,0.14),basicMat(cor));
+  else m.material=basicMat(cor);
+  m.position.copy(pos);m.visible=true;scene.add(m);
   particles.push({m,vx:rand(-vel,vel),vy:rand(1,vel+2),vz:rand(-vel,vel),t:0.7});
  }
 }
@@ -542,7 +705,7 @@ function hurtCreature(c,dano,opts={}){
  // knockback com colisão simples: empurra sem entrar em colisor
  const dx=c.pos.x-P.pos.x,dz=c.pos.z-P.pos.z,L=Math.hypot(dx,dz)||1;
  const nx=c.pos.x+dx/L*0.7,nz=c.pos.z+dz/L*0.7;
- if(!colliders.some(k=>Math.hypot(nx-k.x,nz-k.z)<k.r)){c.pos.x=nx;c.pos.z=nz}
+ if(!colliders.some(k=>{const dx=nx-k.x,dz=nz-k.z;return dx*dx+dz*dz<k.r*k.r})){c.pos.x=nx;c.pos.z=nz}
  if(opts.torpor){c.torpor+=opts.torpor;
   if(c.torpor>=c.torporMax&&c.s.domavel&&!c.desmaiado){
    c.desmaiado=true;c.state='desmaiado';toast(c.s.nome+' desmaiou! Chegue perto e aperte E pra alimentar.');}}
@@ -597,8 +760,9 @@ function gatherNode(n,w){
  dmgNum('+'+ganho[1]+' '+ITEMS[ganho[0]][1],'#b9f6ca');
  if(n.hp<=0){
   n.restante--;n.hp=n.tipo==='arbusto'?20:60;
-  n.group.scale.setScalar(0.55+0.15*n.restante);
-  if(n.restante<=0){scene.remove(n.group);nodes=nodes.filter(x=>x!==n)}
+  if(n.inst)refreshNodeInstance(n,n.restante<=0?0.001:0.55+0.15*n.restante);
+  else if(n.group)n.group.scale.setScalar(0.55+0.15*n.restante);
+  if(n.restante<=0){if(n.group)scene.remove(n.group);nodes=nodes.filter(x=>x!==n)}
  }
 }
 function castPower(id){
@@ -720,7 +884,7 @@ function moveCreature(c,tx,tz,vel,dt){
  let dif=alvo-c.yaw;while(dif>Math.PI)dif-=6.283;while(dif<-Math.PI)dif+=6.283;
  c.yaw+=clamp(dif,-2.6*dt,2.6*dt);
  const nx=c.pos.x+Math.sin(c.yaw)*vel*dt,nz=c.pos.z+Math.cos(c.yaw)*vel*dt;
- if(Math.hypot(nx,nz)<WORLD_R&&!colliders.some(k=>Math.hypot(nx-k.x,nz-k.z)<k.r+0.4)){
+ if(nx*nx+nz*nz<WORLD_R*WORLD_R&&!colliders.some(k=>{const dx=nx-k.x,dz=nz-k.z,r=k.r+0.4;return dx*dx+dz*dz<r*r})){
   c.pos.x=nx;c.pos.z=nz;
  }
  c.moving=true;return L<1.6;
@@ -729,6 +893,8 @@ function updateCreatures(dt){
  for(const c of creatures){
   c.moving=false;
   const dP=Math.sqrt(dist2(P.pos,c.pos));
+  const view=QUAL[quality].view;
+  c.group.visible=c.domado||c.s.boss||dP<view; // LOD/distancia de visao
   if(dP>135&&!c.domado&&!c.s.boss){c.bar.visible=c.barBg.visible=false;continue} // IA longe lenta / limite de mob ativo
   if(c.freezeT>0){c.freezeT-=dt}
   else if(c.desmaiado){c.group.rotation.z=1.35;c.torpor-=dt*1.2;
@@ -789,6 +955,7 @@ function updateCreatures(dt){
   c.group.rotation.y=c.yaw;
   if(c.sombra)c.sombra.position.y=(gy-c.pos.y)/c.s.escala+0.06;
   c.animT+=dt*(c.moving?c.s.vel*1.5:2);
+  if(dP>85&&!c.domado){c.bar.visible=c.barBg.visible=false;continue} // animacao longe desligada
   const legs=c.group.userData.legs||[];
   legs.forEach((l,i)=>l.rotation.x=c.moving?Math.sin(c.animT+(i%2?Math.PI:0))*0.65:0);
   const arms=c.group.userData.arms||[];
@@ -853,7 +1020,7 @@ function updateProjectiles(dt){
  for(const pt of[...particles]){
   pt.t-=dt;pt.vy-=7*dt;
   pt.m.position.x+=pt.vx*dt;pt.m.position.y+=pt.vy*dt;pt.m.position.z+=pt.vz*dt;
-  if(pt.t<=0){scene.remove(pt.m);particles=particles.filter(x=>x!==pt)}
+  if(pt.t<=0){scene.remove(pt.m);if(particlePool.length<300)particlePool.push(pt.m);particles=particles.filter(x=>x!==pt)}
  }
 }
 
@@ -876,7 +1043,7 @@ function updatePlayer(dt){
   const L=Math.hypot(dx,dz);dx/=L;dz/=L;
   const alvo=P.mounted||P;
   const nx=alvo.pos.x+dx*vel*dt,nz=alvo.pos.z+dz*vel*dt;
-  if(Math.hypot(nx,nz)<WORLD_R&&!colliders.some(k=>Math.hypot(nx-k.x,nz-k.z)<k.r+0.5)){
+  if(nx*nx+nz*nz<WORLD_R*WORLD_R&&!colliders.some(k=>{const dx=nx-k.x,dz=nz-k.z,r=k.r+0.5;return dx*dx+dz*dz<r*r})){
    alvo.pos.x=nx;alvo.pos.z=nz;
   }
   alvo.yaw=Math.atan2(dx,dz);
@@ -916,10 +1083,12 @@ function updatePlayer(dt){
   P.pos.z-Math.cos(camYaw)*Math.cos(camPitch)*camDist);
  camera.lookAt(alvo.x+Math.sin(camYaw)*8,alvo.y-Math.sin(camPitch)*4,alvo.z+Math.cos(camYaw)*8);
  if(P.shieldT>0&&Math.random()<dt*20)burst(P.pos.clone().add(new THREE.Vector3(0,1.3,0)),0x88aaff,2,1.5);
- $('prompt').textContent=promptText();
+ if(frameNo%9===0)$('prompt').textContent=promptText();
 }
 function updateNPCs(dt){
  for(const n of npcs){
+  n.group.visible=dist2(P.pos,n.pos)<QUAL[quality].view*QUAL[quality].view;
+  if(!n.group.visible)continue;
   n.t-=dt;
   if(n.t<=0){n.t=rand(3,7);n.tx=n.pos.x+rand(-24,24);n.tz=n.pos.z+rand(-24,24)}
   if(n.tx!==undefined){
@@ -933,6 +1102,9 @@ function updateNPCs(dt){
   n.group.userData.arms.forEach((a,i)=>a.rotation.x=n.moving?Math.sin(n.animT+(i?0:Math.PI))*0.5:0);
  }
 }
+const _skyNoite=new THREE.Color(0x0d1830),_skyDia=new THREE.Color(0xa8d4f0),
+ _skyPor=new THREE.Color(0xf2a65e),_skyTopDia=new THREE.Color(0x3d7dc4),
+ _skyTopNoite=new THREE.Color(0x060d24),_skyCor=new THREE.Color();
 function updateSky(dt){
  dayT+=dt/420; // dia completo em 7 minutos
  if(dayT>=1){dayT-=1;day++}
@@ -941,25 +1113,41 @@ function updateSky(dt){
  sun.position.set(Math.cos(ang)*220,alt*220+30,90);
  sun.intensity=clamp(alt*1.5,0.05,1.3);
  hemi.intensity=0.32+clamp(alt,0,1)*0.65;
- const noite=new THREE.Color(0x0d1830),diaC=new THREE.Color(0xa8d4f0),
-       por=new THREE.Color(0xf2a65e);
- let cor=noite.clone().lerp(diaC,clamp(alt*1.6+0.25,0,1));
- if(Math.abs(alt)<0.22)cor.lerp(por,0.55);
- scene.background=cor;scene.fog.color.copy(cor);
+ const diaF=clamp(alt*1.6+0.25,0,1);
+ _skyCor.copy(_skyNoite).lerp(_skyDia,diaF);
+ if(Math.abs(alt)<0.22)_skyCor.lerp(_skyPor,0.55);
+ scene.background=_skyCor;scene.fog.color.copy(_skyCor);
+ if(skyDome){
+  skyDome.material.uniforms.bot.value.copy(_skyCor);
+  skyDome.material.uniforms.top.value.copy(_skyTopNoite).lerp(_skyTopDia,diaF);
+  skyDome.position.copy(camera.position);
+  sunBall.position.set(camera.position.x+Math.cos(ang)*650,alt*650+40,camera.position.z+260);
+  sunBall.visible=alt>-0.12;
+  moonBall.position.set(camera.position.x-Math.cos(ang)*650,-alt*650+40,camera.position.z-260);
+  moonBall.visible=alt<0.12;
+  stars.position.copy(camera.position);
+  stars.material.opacity=clamp(-alt*1.8,0,0.95);
+ }
+ for(const cl of clouds){cl.position.x+=dt*1.6;if(cl.position.x>340)cl.position.x=-340}
  water.material.opacity=0.6+clamp(alt,0,1)*0.15;
+ water.position.y=0.55+Math.sin(performance.now()/1400)*0.07; // onda simples
  const hh=Math.floor(dayT*24),mm=Math.floor((dayT*24-hh)*60);
- $('clock').textContent=`${alt>0?'☀':'🌙'} Dia ${day} · ${String(hh).padStart(2,'0')}:${String(mm).padStart(2,'0')}`;
+ const clockTxt=`${alt>0?'☀':'🌙'} Dia ${day} · ${String(hh).padStart(2,'0')}:${String(mm).padStart(2,'0')}`;
+ if(updateSky._clock!==clockTxt){updateSky._clock=clockTxt;$('clock').textContent=clockTxt}
  if(window.__alien)window.__alien.userData.spin.rotation.y+=dt*0.35;
  rainT-=dt;
  if(rainT<=0){raining=!raining;rainT=raining?rand(25,45):rand(70,150);
   if(running)toast(raining?'🌧 Começou a chover...':'☀ A chuva parou.')}
  if(rain){rain.visible=raining;
   if(raining){rain.position.set(P.pos.x,P.pos.y,P.pos.z);
-   const rp=rain.geometry.attributes.position;
-   for(let i=0;i<rp.count;i++){let y=rp.getY(i)-28*dt;if(y<0)y=35;rp.setY(i,y)}
+   const rp=rain.geometry.attributes.position,lim=Math.min(rp.count,QUAL[quality].rain);
+   rain.geometry.setDrawRange(0,lim);
+   for(let i=0;i<lim;i++){let y=rp.getY(i)-28*dt;if(y<0)y=35;rp.setY(i,y)}
    rp.needsUpdate=true}}
- for(const t of grassTufts)t.visible=Math.hypot(t.position.x-P.pos.x,t.position.z-P.pos.z)<58;
- for(const n of nodes)if(n.spin){n.group.rotation.y+=dt*1.4;
+ frameNo++;
+ if(frameNo%30===0)updateGrass(); // grama so perto, atualizado 2x/s
+ if(frameNo%2===0)for(const n of nodes)if(n.spin&&dist2(P.pos,n.pos)<8100){
+  n.group.rotation.y+=dt*2.8;
   n.group.position.y=groundY(n.pos.x,n.pos.z)+1+Math.sin(performance.now()/500+n.pos.x)*0.18}
 }
 function drawMinimap(){
@@ -1015,9 +1203,36 @@ function loadGame(){
 
 /* ---------- início / menu ---------- */
 function applyQuality(q){
+ quality=QUAL[q]?q:'media';
+ const cfg=QUAL[quality];
+ dynRatio=Math.min(dynRatio||cfg.pr,cfg.pr);
  if(!renderer)return;
- renderer.setPixelRatio(q==='alta'?Math.min(devicePixelRatio,2):q==='media'?Math.min(devicePixelRatio,1.5):1);
- if(scene)scene.fog.far=q==='alta'?420:q==='media'?340:240;
+ renderer.setPixelRatio(Math.min(devicePixelRatio||1,cfg.pr,dynRatio));
+ if(THREE.sRGBEncoding!==undefined)renderer.outputEncoding=THREE.sRGBEncoding;
+ renderer.toneMapping=quality==='baixa'?THREE.NoToneMapping:THREE.ACESFilmicToneMapping;
+ renderer.toneMappingExposure=1.06;
+ if(scene){scene.fog.near=cfg.fogNear;scene.fog.far=cfg.fogFar}
+ for(const cl of clouds)cl.visible=quality!=='baixa';
+ const vg=$('vignette');
+ if(vg)vg.style.display=($('vignette-on')&&$('vignette-on').checked&&quality!=='baixa')?'block':'none';
+ updateGrass();
+}
+function saveSettings(){
+ try{localStorage.setItem('arkon-settings',JSON.stringify({
+  quality,fov:$('fov').value,fpsLimit,showFps,
+  vignette:$('vignette-on')?$('vignette-on').checked:true}))}catch(e){}
+}
+function loadSettings(){
+ try{const d=JSON.parse(localStorage.getItem('arkon-settings'));if(!d)return;
+  if(d.quality){$('quality').value=d.quality;$('quality2').value=d.quality}
+  if(d.fov){$('fov').value=d.fov;$('fov2').value=d.fov;$('fovv').textContent=d.fov+'°'}
+  fpsLimit=d.fpsLimit||0;
+  if($('fpslimit'))$('fpslimit').value=String(fpsLimit);
+  if($('fpslimit2'))$('fpslimit2').value=String(fpsLimit);
+  showFps=d.showFps!==false;
+  if($('showfps'))$('showfps').checked=showFps;
+  if($('vignette-on'))$('vignette-on').checked=d.vignette!==false;
+ }catch(e){}
 }
 function startGame(classe,nome,continuando){
  if(!scene)buildWorld();
@@ -1036,13 +1251,16 @@ function startGame(classe,nome,continuando){
  $('hud').classList.remove('hidden');
  running=true;paused=false;lastT=performance.now();
  camera.fov=+$('fov').value;camera.updateProjectionMatrix();
+ $('fps').style.display=showFps?'':'none';applyQuality($('quality').value);
  updateHUD();
  if(!continuando)toast('Bem-vindo a Arkon, '+P.nome+'! Colete recursos com E e abra o Tab pra fabricar.',5200);
 }
+const CLASS_ICON={guerreiro:'⚔',arqueiro:'🏹',mago:'🔮',domador:'🐾',necromante:'💀'};
 function buildClassMenu(){
  $('classes').innerHTML=Object.entries(CLASSES).map(([id,c])=>
   `<button class="cls ${id===selClass?'sel':''}" data-cls="${id}">
-   <b>${c.nome}</b><small>${c.desc}</small></button>`).join('');
+   <span class="cls-ic">${CLASS_ICON[id]}</span><b>${c.nome}</b><small>${c.desc}</small>
+   <small class="cls-stats">❤ ${c.hp} · 🔵 ${c.mana} mana<br>Poder: ${POWERS[c.poder].nome}</small></button>`).join('');
  document.querySelectorAll('[data-cls]').forEach(b=>b.onclick=()=>{
   selClass=b.dataset.cls;buildClassMenu()});
 }
@@ -1050,8 +1268,12 @@ $('btn-new').onclick=()=>startGame(selClass,$('namein').value.trim());
 $('btn-cont').onclick=()=>{if(!loadGame())toast('Nenhum mundo salvo ainda. Comece um novo jogo.')};
 $('btn-help').onclick=()=>$('help').classList.remove('hidden');
 $('btn-help-close').onclick=()=>$('help').classList.add('hidden');
-$('fov').oninput=e=>$('fovv').textContent=e.target.value+'°';
-$('quality').onchange=e=>applyQuality(e.target.value);
+$('fov').oninput=e=>{$('fovv').textContent=e.target.value+'°';$('fov2').value=e.target.value;saveSettings()};
+$('quality').onchange=e=>{$('quality2').value=e.target.value;dynRatio=QUAL[e.target.value].pr;
+ applyQuality(e.target.value);saveSettings()};
+$('fpslimit').onchange=e=>{fpsLimit=+e.target.value;$('fpslimit2').value=e.target.value;saveSettings()};
+$('showfps').onchange=e=>{showFps=e.target.checked;$('fps').style.display=showFps?'':'none';saveSettings()};
+$('vignette-on').onchange=()=>{applyQuality(quality);saveSettings()};
 $('btn-resume').onclick=()=>{$('pause').classList.add('hidden');paused=false};
 $('btn-save').onclick=()=>saveGame(false);
 $('btn-menu').onclick=()=>{saveGame(true);location.reload()};
@@ -1059,14 +1281,18 @@ $('btn-respawn').onclick=()=>{
  $('death').classList.add('hidden');P.hp=P.maxhp;P.fome=80;P.mounted=null;
  P.pos.set(0,groundY(0,175),175);running=true;lastT=performance.now();updateHUD();
 };
-$('quality2').onchange=e=>{$('quality').value=e.target.value;applyQuality(e.target.value)};
-$('fov2').oninput=e=>{if(camera){camera.fov=+e.target.value;camera.updateProjectionMatrix()}};
-buildClassMenu();
+$('quality2').onchange=e=>{$('quality').value=e.target.value;dynRatio=QUAL[e.target.value].pr;
+ applyQuality(e.target.value);saveSettings()};
+$('fpslimit2').onchange=e=>{fpsLimit=+e.target.value;$('fpslimit').value=e.target.value;saveSettings()};
+$('fov2').oninput=e=>{$('fov').value=e.target.value;$('fovv').textContent=e.target.value+'°';
+ if(camera){camera.fov=+e.target.value;camera.updateProjectionMatrix()}saveSettings()};
+loadSettings();buildClassMenu();
 if(!localStorage.getItem('arkon-save'))$('btn-cont').style.opacity=0.45;
 
 /* ---------- controles ---------- */
 addEventListener('keydown',e=>{
- if(e.code==='Tab')e.preventDefault();
+ if(e.code==='Tab'||e.code==='F3')e.preventDefault();
+ if(e.code==='F3'){debugOn=!debugOn;$('debug').classList.toggle('hidden',!debugOn);return}
  keys[e.code]=true;
  if(!running)return;
  if(e.code==='Escape'){
@@ -1144,20 +1370,40 @@ addEventListener('wheel',e=>{camDist=clamp(camDist+e.deltaY*0.02,4,16)});
 addEventListener('resize',()=>{
  if(!renderer)return;
  camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
- renderer.setSize(innerWidth,innerHeight);
+ renderer.setSize(innerWidth,innerHeight);applyQuality(quality);
 });
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&running)saveGame(true)});
 
 /* ---------- loop ---------- */
 function loop(now){
  requestAnimationFrame(loop);
- if(!scene)return;
+ if(!scene||!running)return; // no menu quem desenha e o menuCam (sem render duplo)
+ if(fpsLimit&&now-lastRender<1000/fpsLimit-1)return;
+ lastRender=now;
  const dt=Math.min(0.05,(now-lastT)/1000||0.016);lastT=now;
  fpsCount++;fpsT+=dt;
- if(fpsT>=0.5){$('fps').textContent=Math.round(fpsCount/fpsT)+' FPS';fpsCount=0;fpsT=0}
- if(running&&!paused){
+ if(fpsT>=0.5){
+  const fps=Math.round(fpsCount/fpsT);
+  $('fps').textContent=fps+' FPS';
+  // resolucao dinamica: cai se o FPS estiver baixo, volta se sobrar
+  const cap=QUAL[quality].pr;
+  if(fps<42&&dynRatio>0.6){dynRatio=Math.max(0.6,dynRatio-0.25);applyQuality(quality)}
+  else if(fps>57&&dynRatio<cap){dynRatio=Math.min(cap,dynRatio+0.25);applyQuality(quality)}
+  if(debugOn){
+   const info=renderer.info.render;
+   const ativos=creatures.filter(c=>c.group.visible).length;
+   $('debug').innerHTML=`ARKON v0.3 · ${fps} FPS (limite ${fpsLimit||'sem'})<br>`+
+    `Qualidade ${quality} · resolução x${dynRatio.toFixed(2)}<br>`+
+    `Draw calls ${info.calls} · triângulos ${Math.round(info.triangles/1000)}k<br>`+
+    `Criaturas visíveis ${ativos}/${creatures.length} · partículas ${particles.length}<br>`+
+    `Posição ${Math.round(P.pos.x)}, ${Math.round(P.pos.z)} · Dia ${day}`;
+  }
+  fpsCount=0;fpsT=0;
+ }
+ if(!paused){
   updatePlayer(dt);updateCreatures(dt);updateNPCs(dt);
-  updateProjectiles(dt);updateSky(dt);drawMinimap();
+  updateProjectiles(dt);updateSky(dt);
+  if(frameNo%6===0)drawMinimap(); // minimapa leve: ~10x/s
   saveTimer+=dt;if(saveTimer>25){saveTimer=0;saveGame(true)}
   if(Math.floor(now/500)!==loop._hud){loop._hud=Math.floor(now/500);updateHUD()}
  }
