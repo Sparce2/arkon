@@ -9,6 +9,8 @@
 <body>
 <canvas id="c"></canvas>
 <div id="vignette"></div>
+<div id="hurtflash"></div>
+<div id="bossintro" class="hidden"></div>
 
 <div id="hud" class="hidden">
   <div id="topbar">
@@ -39,7 +41,7 @@
 
 <div id="menu">
   <div class="menu-card">
-    <div class="version">v0.3 · performance, gráfico e interface</div>
+    <div class="version">v0.4 · animação viva</div>
     <h1>ARKON</h1>
     <p class="sub">Ilha medieval de dinossauros, magia e alienígenas</p>
     <div class="chips"><span>🦖 Dome e monte</span><span>🔮 Cristais de poder</span><span>👽 Alienígenas</span><span>🏰 Castelo e boss</span></div>
@@ -67,7 +69,9 @@
   <div class="menu-card wide">
     <h2>Como jogar</h2>
     <div class="helpgrid">
-      <p><b>WASD</b> andar · <b>Shift</b> correr · <b>Espaço</b> pular</p>
+      <p><b>WASD</b> andar · <b>Shift</b> correr · <b>Espaço</b> pular / escalar encostado em árvore, pedra ou parede</p>
+      <p><b>Ctrl</b> agachar e rastejar (mergulhar na água) · <b>Alt</b> ou <b>toque duplo no WASD</b> esquiva rolando</p>
+      <p><b>Botão direito do mouse</b> levantar o escudo e bloquear · clique várias vezes pra <b>combo de espada</b></p>
       <p><b>Mouse</b> arrastar gira a câmera · <b>rodinha</b> zoom · <b>C</b> 1ª/3ª pessoa</p>
       <p><b>Clique</b> bater / atirar · <b>1–7</b> trocar arma/ferramenta (inclui espada de aço e besta)</p>
       <p><b>E</b> coletar, alimentar bicho desmaiado, abrir baú</p>
@@ -75,7 +79,7 @@
       <p><b>Z X B V G</b> poderes de cristal · <b>N</b> teleporte · <b>M</b> invisível · <b>J</b> invocar aliado · <b>K</b> meteoros · <b>L</b> lobisomem · <b>R</b> dash</p>
       <p><b>Tab / I</b> inventário (categorias, busca, clique pra usar/equipar) · <b>H</b> construir · <b>F3</b> desempenho</p>
       <p><b>F</b> montar/desmontar bicho domado · <b>T</b> seguir/parado</p>
-      <p><b>Esc</b> pausa e salvar</p>
+      <p><b>R</b> dash com rastro · <b>U</b> comer/beber · <b>Esc</b> pausa e salvar</p>
     </div>
     <p>Colete madeira, pedra e fibra, fabrique ferramentas, derrube um raptor ou cavalo com flecha tranquilizante, alimente com carne/frutas para domar e monte nele. Cristais coloridos dão poderes. Cuidado com o T-Rex na floresta, os alienígenas perto do cristal caído e o Rei Esqueleto nas ruínas do castelo.</p>
     <button id="btn-help-close" class="big">Voltar</button>

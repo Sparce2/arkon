@@ -1,0 +1,362 @@
+{
+ "descricao": "Lista de 50 melhorias de animação passada pelo Adão em 2027-01-01 (\"animação é o que faz o jogo parecer vivo ou parecer boneco duro\"). Status honesto da v0.4.",
+ "versao": "0.4",
+ "resumo": {
+  "total": 50,
+  "feito": 44,
+  "parcial": 6,
+  "pendente": 0
+ },
+ "itens": [
+  {
+   "n": 1,
+   "grupo": "jogador",
+   "nome": "Andar e correr diferente (correr balança mais o braço e inclina o corpo)",
+   "status": "feito",
+   "nota": "Inclinação pra frente e braços/pernas mais amplos correndo."
+  },
+  {
+   "n": 2,
+   "grupo": "jogador",
+   "nome": "Idle vivo (respira, olha pro lado, mexe a arma)",
+   "status": "feito",
+   "nota": "Respiração no torso, cabeça olhando pros lados, braço balançando, piscar."
+  },
+  {
+   "n": 3,
+   "grupo": "jogador",
+   "nome": "Pulo em 3 partes (agacha, sobe perna dobrada, cai joelho dobrando)",
+   "status": "feito",
+   "nota": "Agachada rápida antes, pernas dobradas subindo, squash no pouso."
+  },
+  {
+   "n": 4,
+   "grupo": "jogador",
+   "nome": "Cair de altura com impacto e poeira",
+   "status": "feito",
+   "nota": "Poeira e tremida proporcionais à queda; queda grande gasta stamina."
+  },
+  {
+   "n": 5,
+   "grupo": "jogador",
+   "nome": "Agachar e rastejar (Ctrl)",
+   "status": "feito",
+   "nota": "Ctrl agacha/rasteja devagar; serve pra se esconder."
+  },
+  {
+   "n": 6,
+   "grupo": "jogador",
+   "nome": "Nadar (braçada, pernada, cabeça fora) e mergulhar",
+   "status": "feito",
+   "nota": "Braçada e pernada na superfície; Ctrl mergulha, Espaço sobe."
+  },
+  {
+   "n": 7,
+   "grupo": "jogador",
+   "nome": "Escalar pedra, escada e cipó",
+   "status": "parcial",
+   "nota": "Escala árvore, pedra, parede e torre segurando Espaço encostado, mão e pé alternando. Sem cipó/escada própria ainda."
+  },
+  {
+   "n": 8,
+   "grupo": "jogador",
+   "nome": "Coletar (machado, picareta, pegar do chão abaixando)",
+   "status": "feito",
+   "nota": "Arma visível na mão, machadada/picaretada por cima, abaixa pra coletar/alimentar."
+  },
+  {
+   "n": 9,
+   "grupo": "jogador",
+   "nome": "Comer e beber (leva na boca, mastiga, som)",
+   "status": "feito",
+   "nota": "Mão na boca repetindo, boca mexendo, som de mastigar sintetizado."
+  },
+  {
+   "n": 10,
+   "grupo": "jogador",
+   "nome": "Dano e morte (tremer ao apanhar, cair no chão)",
+   "status": "feito",
+   "nota": "Tremida + flash vermelho; morte cai no chão antes da tela."
+  },
+  {
+   "n": 11,
+   "grupo": "combate",
+   "nome": "Combo de espada 3 golpes (direita, esquerda, de cima)",
+   "status": "feito",
+   "nota": "Cliques seguidos alternam; 3º golpe mais forte e empurra mais."
+  },
+  {
+   "n": 12,
+   "grupo": "combate",
+   "nome": "Arco (puxar corda, tremer mirando, soltar e recuo)",
+   "status": "feito",
+   "nota": "Puxa a corda tremendo antes de soltar a flecha; recuo do braço."
+  },
+  {
+   "n": 13,
+   "grupo": "combate",
+   "nome": "Escudo (levantar, impacto empurra pra trás)",
+   "status": "feito",
+   "nota": "Botão direito levanta o escudo, faísca, empurrão e menos dano (gasta stamina)."
+  },
+  {
+   "n": 14,
+   "grupo": "combate",
+   "nome": "Cajado mágico (girar, cristal brilha, solta magia)",
+   "status": "feito",
+   "nota": "Cajado visível com cristal que pulsa e brilha forte ao conjurar."
+  },
+  {
+   "n": 15,
+   "grupo": "combate",
+   "nome": "Dash com rastro fantasma",
+   "status": "feito",
+   "nota": "Silhuetas translúcidas desvanecendo atrás."
+  },
+  {
+   "n": 16,
+   "grupo": "combate",
+   "nome": "Esquiva rolando (frente, lado, trás)",
+   "status": "feito",
+   "nota": "Alt ou toque duplo no WASD; rolamento completo na direção."
+  },
+  {
+   "n": 17,
+   "grupo": "combate",
+   "nome": "Knockback (mob voa pra trás em golpe forte)",
+   "status": "feito",
+   "nota": "Empurrão maior no golpe final do combo, sem atravessar colisor."
+  },
+  {
+   "n": 18,
+   "grupo": "combate",
+   "nome": "Hitstop leve 0,05s no impacto",
+   "status": "feito",
+   "nota": "Tempo quase congela por 0,05s no golpe corpo a corpo."
+  },
+  {
+   "n": 19,
+   "grupo": "combate",
+   "nome": "Partículas combinando (sangue, faísca, fogo, gelo)",
+   "status": "feito",
+   "nota": "Cor por arma/poder: faísca na espada, fogo, gelo, veneno, poeira."
+  },
+  {
+   "n": 20,
+   "grupo": "combate",
+   "nome": "Ultimate com animação especial e câmera tremendo",
+   "status": "feito",
+   "nota": "Chuva de meteoros (K): braços pra cima, explosão de partículas e tremida."
+  },
+  {
+   "n": 21,
+   "grupo": "dinossauros",
+   "nome": "Andar pesado do T-Rex (treme a tela, levanta poeira)",
+   "status": "feito",
+   "nota": "Poeira a cada passo; tremida leve perto. Vale pra golem/troll também."
+  },
+  {
+   "n": 22,
+   "grupo": "dinossauros",
+   "nome": "Correr predador (raptor cabeça baixa, cauda equilibra)",
+   "status": "feito",
+   "nota": "Cabeça baixa caçando e cauda balançando de contrapeso."
+  },
+  {
+   "n": 23,
+   "grupo": "dinossauros",
+   "nome": "Cauda viva sempre balançando",
+   "status": "feito",
+   "nota": "Cauda com pivô em todos os quadrúpedes, parado e correndo."
+  },
+  {
+   "n": 24,
+   "grupo": "dinossauros",
+   "nome": "Cabeça olhando pra presa antes de atacar",
+   "status": "feito",
+   "nota": "Cabeça vira pro jogador/alvo dentro de um limite."
+  },
+  {
+   "n": 25,
+   "grupo": "dinossauros",
+   "nome": "Rugido (boca aberta, cabeça levantada, animais fogem)",
+   "status": "feito",
+   "nota": "T-Rex, dragão e boss rugem com som; passivos perto fogem."
+  },
+  {
+   "n": 26,
+   "grupo": "dinossauros",
+   "nome": "Mordida (avança cabeça, fecha boca, balança)",
+   "status": "feito",
+   "nota": "Cabeça avança e mandíbula abre/fecha no ataque."
+  },
+  {
+   "n": 27,
+   "grupo": "dinossauros",
+   "nome": "Comer e beber abaixando o pescoço",
+   "status": "feito",
+   "nota": "Herbívoros pastam/bebem parados, mastigando."
+  },
+  {
+   "n": 28,
+   "grupo": "dinossauros",
+   "nome": "Dormir (deita, olho fechado, respiração lenta, Zzz)",
+   "status": "feito",
+   "nota": "À noite passivos/domados dormem; acordam se chegar perto."
+  },
+  {
+   "n": 29,
+   "grupo": "dinossauros",
+   "nome": "Domesticado feliz (balança cauda, pula ao ver dono)",
+   "status": "feito",
+   "nota": "Cauda rápida, pulinho e corações perto do dono."
+  },
+  {
+   "n": 30,
+   "grupo": "dinossauros",
+   "nome": "Voador (bate asa pra subir, plana, mergulha)",
+   "status": "feito",
+   "nota": "Asa rápida subindo, plana descendo, corpo inclina no mergulho."
+  },
+  {
+   "n": 31,
+   "grupo": "dinossauros",
+   "nome": "Nadador (tubarão, mosassauro)",
+   "status": "parcial",
+   "nota": "Tartaruga gigante nada remando no lago. Tubarão/mosassauro ainda não existem no jogo."
+  },
+  {
+   "n": 32,
+   "grupo": "dinossauros",
+   "nome": "Bebê dinossauro (tropeça, segue a mãe, chora)",
+   "status": "parcial",
+   "nota": "Bebês de dodô/parassauro/cavalo seguem a mãe tropeçando e chamam se ficar longe. Sem reprodução/pedir comida ainda."
+  },
+  {
+   "n": 33,
+   "grupo": "dinossauros",
+   "nome": "Machucado mancando e mais devagar",
+   "status": "feito",
+   "nota": "Abaixo de 35% de vida: mais lento, corpo torto, tremida ao apanhar."
+  },
+  {
+   "n": 34,
+   "grupo": "dinossauros",
+   "nome": "Montaria (jogador balança junto, segura na sela)",
+   "status": "feito",
+   "nota": "Jogador sobe/desce com o passo e segura com os braços."
+  },
+  {
+   "n": 35,
+   "grupo": "dinossauros",
+   "nome": "Morte do dino (cai de lado, perna mexe, vira corpo coletável)",
+   "status": "feito",
+   "nota": "Cai de lado, pernas tremem, drop sai depois da queda."
+  },
+  {
+   "n": 36,
+   "grupo": "monstros",
+   "nome": "Esqueleto com osso balançando e barulho",
+   "status": "feito",
+   "nota": "Corpo e braços balançando mais que o normal."
+  },
+  {
+   "n": 37,
+   "grupo": "monstros",
+   "nome": "Zumbi arrastando perna, braço pra frente, cabeça torta",
+   "status": "feito",
+   "nota": "Braços esticados, uma perna arrastando, corpo inclinado."
+  },
+  {
+   "n": 38,
+   "grupo": "monstros",
+   "nome": "Dragão (asa enorme, pescoço antes do fogo, cauda no chão)",
+   "status": "feito",
+   "nota": "Pescoço pra trás carregando o sopro, cauda bate no chão perto."
+  },
+  {
+   "n": 39,
+   "grupo": "monstros",
+   "nome": "Goblin pula, ri, corre torto e rouba item",
+   "status": "feito",
+   "nota": "Pulando com braços pra cima; pode roubar item e fugir rindo."
+  },
+  {
+   "n": 40,
+   "grupo": "monstros",
+   "nome": "Golem lento, passo racha o chão",
+   "status": "feito",
+   "nota": "Novo: Golem de Pedra perto do castelo, passo com poeira escura e tremida."
+  },
+  {
+   "n": 41,
+   "grupo": "monstros",
+   "nome": "Slime amassa e estica pulando (gelatina)",
+   "status": "feito",
+   "nota": "Novo: slimes no lago, squash/stretch a cada pulo."
+  },
+  {
+   "n": 42,
+   "grupo": "monstros",
+   "nome": "Alien caçador agachado, garra abrindo, invisível desvanecendo",
+   "status": "feito",
+   "nota": "Agachado com braços pra frente; some e reaparece caçando."
+  },
+  {
+   "n": 43,
+   "grupo": "monstros",
+   "nome": "Robô duro, cabeça gira, laser carrega brilhando",
+   "status": "feito",
+   "nota": "Passo duro, cabeça escaneando girando, preparo de tiro visível."
+  },
+  {
+   "n": 44,
+   "grupo": "monstros",
+   "nome": "Vampiro vira morcego com fumaça preta",
+   "status": "parcial",
+   "nota": "Novo: vampiro perto do castelo vira morcego com fumaça e voa/foge, depois volta. Modelo simples."
+  },
+  {
+   "n": 45,
+   "grupo": "monstros",
+   "nome": "Boss entrada (apresentação, rugido, nome na tela)",
+   "status": "feito",
+   "nota": "Nome grande na tela, rugido e tremida ao entrar na área do Rei Esqueleto."
+  },
+  {
+   "n": 46,
+   "grupo": "sistema",
+   "nome": "Blend andar + atacar ao mesmo tempo",
+   "status": "feito",
+   "nota": "Pernas continuam andando enquanto o braço ataca/conjura."
+  },
+  {
+   "n": 47,
+   "grupo": "sistema",
+   "nome": "IK de pé no terreno",
+   "status": "parcial",
+   "nota": "Corpo acompanha a inclinação do morro (frente/trás). Sem IK completo por pé."
+  },
+  {
+   "n": 48,
+   "grupo": "sistema",
+   "nome": "Ragdoll ao morrer rolando morro abaixo",
+   "status": "parcial",
+   "nota": "Corpo cai mole, rola pra parte baixa e pernas tremem. Sem física completa de ragdoll."
+  },
+  {
+   "n": 49,
+   "grupo": "sistema",
+   "nome": "Expressão facial (pisca, boca abre, sobrancelha de raiva)",
+   "status": "feito",
+   "nota": "Olhos piscam, boca abre no rugido/mordida/comer, sobrancelhas nos humanoides."
+  },
+  {
+   "n": 50,
+   "grupo": "sistema",
+   "nome": "Animação longe a taxa menor (perto 60, longe ~10 FPS)",
+   "status": "feito",
+   "nota": "Pose de criatura longe atualiza a ~10x/s; muito longe nem anima."
+  }
+ ]
+}

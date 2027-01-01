@@ -4,7 +4,7 @@ Jogo tipo Ark, **medieval, com dinossauros, magia e alienígenas**, feito para P
 
 Você acorda numa ilha com praia, floresta, montanha com ruína de castelo, vulcão e um cristal alienígena gigante caído do céu. Colete recursos, fabrique ferramentas, dome dinossauros e monte neles, colete cristais de poder, construa sua base e enfrente monstros, aliens e o Rei Esqueleto.
 
-> **Estado atual (v0.3):** protótipo **single-player** jogável do começo ao fim, com aventureiros NPC simulando outros jogadores. O modo online/MMORPG de verdade fica para depois, porque precisa de servidor — a estrutura do jogo já foi feita pensando nisso, sem bloquear o futuro online.
+> **Estado atual (v0.4):** protótipo **single-player** jogável do começo ao fim, com aventureiros NPC simulando outros jogadores. O modo online/MMORPG de verdade fica para depois, porque precisa de servidor — a estrutura do jogo já foi feita pensando nisso, sem bloquear o futuro online.
 
 ## Como jogar
 
@@ -27,16 +27,19 @@ Abrir o arquivo direto com dois cliques pode bloquear o carregamento dos scripts
 |---|---|
 | WASD | Andar |
 | Shift | Correr (gasta stamina) |
-| Espaço | Pular / subir voando montado |
+| Espaço | Pular / subir voando montado / escalar encostado em árvore, pedra ou parede |
+| Ctrl | Agachar e rastejar (na água: mergulhar) |
+| Alt ou toque duplo no WASD | Esquiva rolando |
+| Botão direito do mouse | Levantar o escudo e bloquear (precisa do Escudo de Ferro) |
 | Mouse (arrastar) | Girar a câmera |
 | Rodinha | Zoom da câmera |
-| Clique | Bater / atirar / coletar |
+| Clique | Bater (cliques seguidos = combo de espada) / atirar / coletar |
 | 1–7 | Machado, picareta, espada, arco, cajado, espada de aço, besta |
 | E | Coletar, alimentar bicho desmaiado, baú |
 | Q | Trocar flecha: normal → fogo → tranquilizante → veneno |
 | Z / X / B / V / G | Bola de fogo, congelar, raio em cadeia, cura, escudo |
 | N / M / J / K / L | Teleporte, invisível, invocar aliado, chuva de meteoros, virar lobisomem |
-| R | Dash |
+| R | Dash com rastro fantasma |
 | U | Usar poção / comida / fruta |
 | Tab ou I | Inventário e fabricação |
 | H | Construir (fundação, parede, porta, fogueira, baú) |
@@ -45,6 +48,16 @@ Abrir o arquivo direto com dois cliques pode bloquear o carregamento dos scripts
 | C | Primeira / terceira pessoa |
 | Esc | Pausa (qualidade, FOV, limite de FPS, salvar) |
 | F3 | Desempenho: FPS, draw calls, qualidade, resolução |
+
+## Novidades da v0.4 — animação viva
+
+Da lista de **50 melhorias de animação** do Adão ([`data/animacoes.json`](data/animacoes.json), com status por item): **44 feitas e 6 parciais** nesta versão, sem perder o FPS da v0.3 (animação longe roda a ~10x/s).
+
+- **Jogador vivo**: correr inclina o corpo e balança mais o braço; parado ele respira, olha pros lados e pisca; pulo em 3 partes (agacha, sobe com perna dobrada, pousa com joelho dobrando e poeira); **Ctrl agacha/rasteja**; **nadar** com braçada e pernada (Ctrl mergulha); **escalar** árvore/pedra/parede segurando Espaço encostado; coletar com machado/picareta visíveis na mão e abaixando pra pegar; comer levando a mão na boca com som de mastigar; treme e pisca vermelho ao apanhar; morre caindo no chão antes da tela.
+- **Combate com peso**: **combo de espada** de 3 golpes (direita, esquerda, de cima — o último é mais forte), arco **puxando a corda tremendo** antes de soltar, **escudo no botão direito** (faísca, empurrão pra trás, menos dano), cajado girando com cristal brilhando, dash com **rastro fantasma**, **esquiva rolando** (Alt ou toque duplo no WASD), knockback maior no golpe forte, **hitstop** de 0,05s no impacto, partículas combinando com a arma/poder e ultimate (meteoros) com câmera tremendo. Andar e atacar ao mesmo tempo funciona (blend).
+- **Dinossauros vivos**: cauda sempre balançando, cabeça olhando pra presa, raptor de cabeça baixa caçando, **T-Rex pesado** levantando poeira e tremendo a tela de leve, **rugido** com boca aberta que espanta os animais perto, mordida avançando a cabeça com mandíbula, herbívoros pastando/bebendo de pescoço abaixado, **dormir à noite** com respiração lenta e Zzz, domesticado feliz balançando a cauda e pulando perto do dono, voador batendo asa pra subir e planando/mergulhando, **bebês** seguindo a mãe tropeçando, machucado mancando, montaria balançando junto com o passo e morte caindo de lado com a perna mexendo antes do drop.
+- **Monstros com personalidade**: zumbi de braço pra frente arrastando a perna, esqueleto balançando os ossos, goblin pulando que **rouba item e foge rindo**, dragão com pescoço pra trás antes do sopro de fogo e cauda batendo no chão, alien agachado que **desvanece invisível**, robô duro de cabeça girando escaneando, e **entrada do boss** com nome grande na tela, rugido e tremida. Novos bichos: **Golem de Pedra** (passo racha o chão), **Slime** gelatina no lago e **Vampiro** que vira morcego com fumaça preta perto do castelo.
+- **Parciais honestos** (marcados na lista): escalar sem cipó/escada própria, nadador só na tartaruga (sem tubarão/mosassauro ainda), bebê sem reprodução, vampiro com modelo simples, IK de pé simplificado (corpo acompanha o morro) e ragdoll simples (cai mole e rola morro abaixo, sem física completa).
 
 ## Novidades da v0.3 — performance, gráfico e interface
 
@@ -94,7 +107,7 @@ Para rodar em modo de desenvolvimento: `npm install` e depois `npm start`. Para 
 
 ```
 game/          o jogo (HTML + CSS + JS + Three.js local)
-data/          listas de conteúdo (50 por categoria)
+data/          listas de conteúdo (50 por categoria) e de animações (50)
 main.js        app desktop (Electron)
 package.json   configuração do app e do gerador de .exe
 docs/          workflow do GitHub Actions pronto para copiar
@@ -104,4 +117,4 @@ docs/          workflow do GitHub Actions pronto para copiar
 
 - **Online ainda não**: é single-player com NPCs; MMORPG de verdade precisa de servidor e vem depois.
 - Modelos low-poly feitos por código (caixas e primitivas), sem assets externos — leve para rodar bem em PC comum.
-- Nem todos os 250 itens das listas entraram ainda (104 marcados, contando técnica); o resto entra em lotes.
+- Nem todos os 250 itens das listas entraram ainda (104 marcados, contando técnica); o resto entra em lotes. Das 50 animações, 44 estão feitas e 6 parciais (ver `data/animacoes.json`).
