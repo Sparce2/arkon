@@ -1,5 +1,5 @@
 'use strict';
-/* ARKON v0.1 — protótipo single-player (online depois).
+/* ARKON v0.2 — protótipo single-player (online depois).
    Ilha medieval com dinossauros, magia e alienígenas. Three.js, modelos low-poly por código. */
 const $=id=>document.getElementById(id);
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -21,7 +21,9 @@ const ITEMS={
  cristal_natureza:['🟢','Cristal Natureza'],cristal_cura:['🩷','Cristal Cura'],cristal_sombra:['⚫','Cristal Sombra'],
  flecha:['➶','Flecha'],flecha_fogo:['🔥','Flecha Fogo'],flecha_tranq:['💤','Flecha Tranq.'],
  pocao_vida:['🧪','Poção Vida'],comida:['🍗','Comida Assada'],sela:['🐎','Sela'],
- fundacao:['⬛','Fundação'],parede:['🧱','Parede'],porta:['🚪','Porta'],fogueira:['🔥','Fogueira'],bau:['📦','Baú']};
+ fundacao:['⬛','Fundação'],parede:['🧱','Parede'],porta:['🚪','Porta'],fogueira:['🔥','Fogueira'],bau:['📦','Baú'],flecha_veneno:['☠','Flecha Veneno'],racao:['🥩','Ração de Doma'],
+ armadura_couro:['🥋','Armadura de Couro'],armadura_ferro:['🛡','Armadura de Ferro'],
+ escudo_ferro:['🛡','Escudo de Ferro'],cristal_veneno:['🟣','Cristal Veneno'],cristal_terra:['🟠','Cristal Terra']};
 const RECIPES=[
  {id:'machado',nome:'Machado de Pedra',custo:{madeira:2,pedra:2},desc:'Coleta madeira rápido'},
  {id:'picareta',nome:'Picareta de Pedra',custo:{madeira:2,pedra:3},desc:'Coleta pedra e metal'},
@@ -38,20 +40,38 @@ const RECIPES=[
  {id:'fundacao',nome:'Fundação',custo:{madeira:8},desc:'Base da casa, colocar com H'},
  {id:'parede',nome:'Parede',custo:{madeira:6},desc:'Colocar com H'},
  {id:'porta',nome:'Porta',custo:{madeira:5},desc:'Colocar com H'},
- {id:'bau',nome:'Baú',custo:{madeira:8},desc:'Guardar itens (E perto dele)'}];
+ {id:'bau',nome:'Baú',custo:{madeira:8},desc:'Guardar itens (E perto dele)'},
+ {id:'espada_aco',nome:'Espada de Aço',custo:{madeira:1,metal:6,cristal_terra:1},desc:'Dano corpo a corpo muito alto'},
+ {id:'besta',nome:'Besta',custo:{madeira:6,metal:3,fibra:4},desc:'Tiro rápido e forte, usa flechas'},
+ {id:'flecha_veneno',nome:'Flechas de Veneno x5',custo:{flecha:5,cristal_veneno:1},desc:'Envenena o alvo',qtd:5},
+ {id:'racao',nome:'Ração de Doma',custo:{carne:2,fruta:2},desc:'Doma muito mais rápido ao alimentar'},
+ {id:'armadura_couro',nome:'Armadura de Couro',custo:{couro:10,fibra:4},desc:'Reduz dano recebido em 25%'},
+ {id:'armadura_ferro',nome:'Armadura de Ferro',custo:{metal:10,couro:4},desc:'Reduz dano recebido em 45%'},
+ {id:'escudo_ferro',nome:'Escudo de Ferro',custo:{madeira:4,metal:5},desc:'Reduz mais 15% do dano'}];
 const WEAPONS=[
  {id:'machado',nome:'Machado',ic:'🪓',dano:14,alcance:3.2},
  {id:'picareta',nome:'Picareta',ic:'⛏',dano:11,alcance:3.2},
  {id:'espada',nome:'Espada',ic:'⚔',dano:24,alcance:3.4},
  {id:'arco',nome:'Arco',ic:'🏹',dano:20,alcance:60},
- {id:'cajado',nome:'Cajado',ic:'🪄',dano:10,alcance:3.2}];
+ {id:'cajado',nome:'Cajado',ic:'🪄',dano:10,alcance:3.2},
+ {id:'espada_aco',nome:'Espada Aço',ic:'🗡',dano:38,alcance:3.6},
+ {id:'besta',nome:'Besta',ic:'🎯',dano:34,alcance:70}];
 const POWERS={
  fogo:{nome:'Bola de Fogo',tecla:'Z',mana:14,cd:1.2,cor:0xff5522},
  gelo:{nome:'Congelar',tecla:'X',mana:16,cd:4,cor:0x66ccff},
  raio:{nome:'Raio em Cadeia',tecla:'B',mana:20,cd:5,cor:0xffdd33},
  cura:{nome:'Cura',tecla:'V',mana:18,cd:6,cor:0xff88bb},
  escudo:{nome:'Escudo Mágico',tecla:'G',mana:15,cd:10,cor:0x88aaff},
- sombra:{nome:'Roubar Vida',tecla:'Z',mana:12,cd:3,cor:0x8844cc}};
+ sombra:{nome:'Roubar Vida',tecla:'Z',mana:12,cd:3,cor:0x8844cc},
+ teleporte:{nome:'Teleporte',tecla:'N',mana:18,cd:5,cor:0xaa66ff,cristal:'sombra'},
+ invisivel:{nome:'Invisível',tecla:'M',mana:20,cd:14,cor:0xccccff,cristal:'sombra'},
+ invocar:{nome:'Invocar Aliado',tecla:'J',mana:30,cd:25,cor:0x66ff99,cristal:'natureza'},
+ meteoros:{nome:'Chuva de Meteoros',tecla:'K',mana:38,cd:18,cor:0xff6622,cristal:'fogo'},
+ lobisomem:{nome:'Virar Lobisomem',tecla:'L',mana:26,cd:30,cor:0x999999,cristal:'natureza'}};
+function temPoder(id){
+ const p=POWERS[id];
+ return (P.inv['cristal_'+(p.cristal||id)]||0)>0||CLASSES[P.classe].poder===id||id==='escudo';
+}
 
 /* ---------- estado ---------- */
 let scene,camera,renderer,sun,hemi,water;
@@ -61,9 +81,9 @@ const keys={};
 let selClass='guerreiro',weaponIdx=0,arrowType='flecha';
 const P={pos:null,velY:0,hp:120,maxhp:120,stam:100,fome:100,mana:60,maxmana:60,xp:0,nivel:1,
  nome:'Adão',classe:'guerreiro',inv:{madeira:0,pedra:0,fibra:0,fruta:5,carne:0,couro:0,metal:0},
- armas:{machado:true},shieldT:0,atkT:0,hurtT:0,mounted:null,group:null,legs:[],arms:[]};
+ armas:{machado:true},shieldT:0,atkT:0,hurtT:0,mounted:null,group:null,legs:[],arms:[],invisT:0,loboT:0};
 let creatures=[],nodes=[],projectiles=[],particles=[],structures=[],npcs=[],colliders=[];
-let boss=null,saveTimer=0;
+let boss=null,saveTimer=0,rain=null,rainT=70,raining=false,grassTufts=[];
 const WORLD_R=235;
 function groundY(x,z){
  const d=Math.hypot(x,z);
@@ -110,6 +130,19 @@ function buildWorld(){
    new THREE.MeshLambertMaterial({color:0x2277bb,transparent:true,opacity:0.72}));
  water.rotation.x=-Math.PI/2;water.position.y=0.55;scene.add(water);
  scatterNature();buildCastle();buildAlienCrystal();buildVolcano();
+ // grama só perto do jogador (performance): tufos ligam/desligam por distância
+ for(let i=0;i<420;i++){
+  const a=rand(0,6.3),r=rand(10,WORLD_R-16),x=Math.cos(a)*r,z=Math.sin(a)*r,y=groundY(x,z);
+  if(y<1.3||y>12)continue;
+  const t=cone(0.32,0.85,Math.random()<0.5?0x43a047:0x66bb4a,x,y+0.4,z);
+  scene.add(t);grassTufts.push(t);
+ }
+ // chuva com poucas partículas (500 pontos, reaproveitados)
+ const rg=new THREE.BufferGeometry(),rp=new Float32Array(500*3);
+ for(let i=0;i<500;i++){rp[i*3]=rand(-45,45);rp[i*3+1]=rand(0,35);rp[i*3+2]=rand(-45,45)}
+ rg.setAttribute('position',new THREE.BufferAttribute(rp,3));
+ rain=new THREE.Points(rg,new THREE.PointsMaterial({color:0xaaccff,size:0.22,transparent:true,opacity:0.75}));
+ rain.visible=false;scene.add(rain);
  makePlayer();spawnCreatures();spawnNPCs();
 }
 function scatterNature(){
@@ -144,7 +177,8 @@ function scatterNature(){
  }
  const crys=[['cristal_fogo',0xff4422,150,-120],['cristal_gelo',0x55bbff,-120,-110],
   ['cristal_raio',0xffdd33,120,90],['cristal_natureza',0x33cc66,-60,80],
-  ['cristal_cura',0xff88bb,30,-60],['cristal_sombra',0x7733bb,-150,40]];
+  ['cristal_cura',0xff88bb,30,-60],['cristal_sombra',0x7733bb,-150,40],
+  ['cristal_veneno',0xaa44cc,30,80],['cristal_terra',0xff8833,-95,-85]];
  for(const [id,cor,cx,cz] of crys)for(let i=0;i<7;i++){
   const x=cx+rand(-26,26),z=cz+rand(-26,26),y=Math.max(groundY(x,z),0.8);
   const m=new THREE.Mesh(new THREE.OctahedronGeometry(rand(0.5,1.0)),
@@ -281,6 +315,37 @@ const SPECIES={
      const r=new THREE.Mesh(new THREE.TorusGeometry(0.85,0.09,8,24),mat(0x90a4ae));
      r.rotation.x=Math.PI/2;r.position.y=1;g.add(r);g.userData.wings=[r];return g},
    drops:{metal:3,cristal_raio:1}},
+ estegossauro:{nome:'Estegossauro',hp:520,vel:3.8,dano:20,xp:110,domavel:true,passivo:true,escala:1.55,
+   modelo:()=>quadruped({cor:0x7d8c5c,cor2:0x5f6e44,compr:4.0,altura:1.9,larg:1.4,placas:true}),
+   drops:{carne:12,couro:9},comida:'fruta'},
+ anquilossauro:{nome:'Anquilossauro',hp:650,vel:3.4,dano:28,xp:130,domavel:true,passivo:true,escala:1.45,
+   modelo:()=>quadruped({cor:0x8a7a5a,cor2:0x6e6046,compr:3.6,altura:1.5,larg:1.7,placas:true}),
+   drops:{carne:12,couro:10,metal:2},comida:'fruta'},
+ dilofossauro:{nome:'Dilofossauro',hp:110,vel:6.2,dano:12,xp:55,domavel:true,escala:0.85,atira:true,magia:0x66ff33,
+   modelo:()=>quadruped({cor:0x9e7b4f,cor2:0x7a5c36,compr:2.2,altura:1.15,larg:0.75,crista:0x66bb33}),
+   drops:{carne:4,couro:3,cristal_veneno:1},comida:'carne'},
+ argentavis:{nome:'Argentavis',hp:220,vel:13,dano:16,xp:95,domavel:true,escala:1.25,voa:true,montavel:true,
+   modelo:()=>quadruped({cor:0x6d5a4a,cor2:0xf0e6d2,compr:2.2,altura:1.1,larg:0.85,bico:true,asa:true,orelhas:true}),
+   drops:{carne:6,couro:3},comida:'carne'},
+ tartaruga:{nome:'Tartaruga Gigante',hp:480,vel:2.4,dano:8,xp:80,domavel:true,passivo:true,escala:1.5,montavel:true,
+   modelo:()=>quadruped({cor:0x4e7a52,cor2:0x3a5f3e,compr:3.0,altura:1.15,larg:1.9,placas:true}),
+   drops:{carne:8,couro:6},comida:'fruta'},
+ urso:{nome:'Urso',hp:340,vel:6.6,dano:26,xp:100,escala:1.3,
+   modelo:()=>quadruped({cor:0x5d4037,cor2:0x4a322a,compr:2.8,altura:1.6,larg:1.25,orelhas:true,juba:true}),
+   drops:{carne:10,couro:8}},
+ orc:{nome:'Orc',hp:190,vel:5.0,dano:20,xp:75,escala:1.18,
+   modelo:()=>humanoid(0x4e5d3a,0x6b8e4e,g=>{g.add(box(0.9,0.5,0.5,0x37474f,0,1.55,0))}),
+   drops:{metal:3,carne:3}},
+ troll:{nome:'Troll',hp:560,vel:3.9,dano:34,xp:180,escala:1.9,
+   modelo:()=>humanoid(0x546e7a,0x78909c,g=>{g.add(sph(0.5,0x78909c,0,2.05,0))}),
+   drops:{pedra:8,metal:4,cristal_terra:1}},
+ robo:{nome:'Robô Sentinela',hp:300,vel:4.6,dano:24,xp:150,escala:1.25,atira:true,magia:0xff3344,
+   modelo:()=>humanoid(0x455a64,0x90a4ae,g=>{g.add(sph(0.2,0xff2244,0,2.05,0.3));
+     g.add(box(0.95,0.7,0.55,0x607d8b,0,1.35,0))}),
+   drops:{metal:8,cristal_raio:2}},
+ dragao_fogo:{nome:'Dragão de Fogo',hp:780,vel:10.5,dano:36,xp:420,escala:2.1,voa:true,atira:true,magia:0xff5522,
+   modelo:()=>quadruped({cor:0xb03a2e,cor2:0x7e241a,compr:4.6,altura:1.9,larg:1.25,asa:true,chifres:true,crista:0xff9800}),
+   drops:{carne:14,couro:10,cristal_fogo:3}},
  rei_esqueleto:{nome:'👑 Rei Esqueleto',hp:850,vel:4.8,dano:32,xp:500,escala:1.65,boss:true,atira:true,magia:0xbb66ff,
    modelo:()=>humanoid(0x263238,0xf5f1e0,g=>{g.add(cone(0.42,0.55,0xffc107,0,2.55,0));
      g.add(box(1.1,1.3,0.12,0x6a1b9a,0,1.25,-0.32))}),
@@ -293,10 +358,13 @@ function spawnCreature(tipo,x,z,opts={}){
  const bg=new THREE.Mesh(new THREE.PlaneGeometry(1.6,0.2),new THREE.MeshBasicMaterial({color:0x222222,side:THREE.DoubleSide}));
  const fg=new THREE.Mesh(new THREE.PlaneGeometry(1.54,0.14),new THREE.MeshBasicMaterial({color:0x44dd55,side:THREE.DoubleSide}));
  bg.position.y=2.9;fg.position.set(0,2.9,0.01);g.add(bg,fg);
+ const sombra=new THREE.Mesh(new THREE.CircleGeometry(1.15,18),
+   new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:0.28,depthWrite:false}));
+ sombra.rotation.x=-Math.PI/2;sombra.position.y=0.06;g.add(sombra);
  const c={tipo,s,group:g,pos:g.position,hp:s.hp*(opts.hpMul||1),maxhp:s.hp*(opts.hpMul||1),
    yaw:rand(0,6.3),state:'vagar',t:rand(0,3),atkT:0,torpor:0,torporMax:s.hp*0.9,
    desmaiado:false,domado:false,doma:0,nome:s.nome,seguir:true,freezeT:0,burnT:0,bar:fg,barBg:bg,
-   home:{x,z},voaY:y,animT:rand(0,9)};
+   home:{x,z},voaY:y,animT:rand(0,9),sombra,poisonT:0,aliado:false};
  creatures.push(c);if(s.boss)boss=c;return c;
 }
 function scatterSpawn(tipo,n,centro,raio){
@@ -323,6 +391,16 @@ function spawnCreatures(){
  scatterSpawn('bruxa',2,[-140,30],40);
  scatterSpawn('alien',5,[95,-45],42);
  scatterSpawn('drone',4,[95,-45],50);
+ scatterSpawn('estegossauro',4,[-60,20],70);
+ scatterSpawn('anquilossauro',3,[70,-10],60);
+ scatterSpawn('dilofossauro',5,[30,80],65);
+ scatterSpawn('argentavis',3,[-90,140],60);
+ scatterSpawn('tartaruga',3,[45,-15],35);
+ scatterSpawn('urso',3,[-110,60],50);
+ scatterSpawn('orc',5,[-85,-45],50);
+ spawnCreature('troll',-95,-85);
+ scatterSpawn('robo',3,[110,-30],40);
+ spawnCreature('dragao_fogo',150,-95);
  spawnCreature('rei_esqueleto',-120,-96);
 }
 function spawnNPCs(){
@@ -410,12 +488,12 @@ function updateHUD(){
  $('hotbar').innerHTML=WEAPONS.map((w,i)=>{
   const tem=P.armas[w.id];
   let extra='';
-  if(w.id==='arco')extra=`<div class="n">${P.inv[arrowType]||0}</div>`;
+  if(w.id==='arco'||w.id==='besta')extra=`<div class="n">${P.inv[arrowType]||0}</div>`;
   return `<div class="slot ${i===weaponIdx?'sel':''}" style="${tem?'':'opacity:.35'}">
    <span class="k">${i+1}</span><div class="ic">${w.ic}</div>${tem?w.nome:'—'}${extra}</div>`}).join('');
  const pw=Object.entries(POWERS).filter(([id])=>id!=='sombra'||P.classe==='necromante');
  $('powers').innerHTML=pw.map(([id,p])=>{
-  const tem=(P.inv['cristal_'+id]||0)>0||CLASSES[P.classe].poder===id||id==='escudo';
+  const tem=temPoder(id);
   const cd=Math.max(0,(p._cdEnd||0)-performance.now()/1000);
   return `<div class="pw ${tem&&cd<=0?'ready':''}" style="${tem?'':'opacity:.4'}">
    <b>${p.tecla}</b> ${p.nome} <small>${cd>0?cd.toFixed(1)+'s':p.mana+' mana'}</small></div>`}).join('')
@@ -439,6 +517,7 @@ function gainXP(q){
 
 /* ---------- combate e poderes ---------- */
 function burst(pos,cor,n=16,vel=4){
+ if(particles.length>200)return; // partícula máxima
  for(let i=0;i<n;i++){
   const m=new THREE.Mesh(new THREE.BoxGeometry(0.14,0.14,0.14),
     new THREE.MeshBasicMaterial({color:cor}));
@@ -485,21 +564,21 @@ function attack(){
  if(P.atkT>0||paused||!running)return;
  const w=WEAPONS[weaponIdx];
  if(!P.armas[w.id]){toast('Você ainda não fabricou: '+w.nome+' (Tab)');return}
- P.atkT=w.id==='arco'?0.55:0.38;
+ P.atkT=w.id==='besta'?0.85:w.id==='arco'?0.55:0.38;
  const arm=P.group.userData.arms[1];arm.rotation.x=-2.2;
  setTimeout(()=>arm.rotation.x=0,160);
  const dir=new THREE.Vector3(Math.sin(camYaw),0,Math.cos(camYaw));
- if(w.id==='arco'){
+ if(w.id==='arco'||w.id==='besta'){
   if((P.inv[arrowType]||0)<=0){toast('Sem '+ITEMS[arrowType][1]+'. Fabrique no Tab.');return}
   P.inv[arrowType]--;
   const m=box(0.07,0.07,1.1,arrowType==='flecha_fogo'?0xff7722:0xd7ccc8);
   m.position.set(P.pos.x,P.pos.y+1.7,P.pos.z);m.lookAt(m.position.clone().add(dir));scene.add(m);
-  projectiles.push({m,vx:dir.x*46,vy:2.5,vz:dir.z*46,tipo:arrowType,dano:w.dano*CLASSES[P.classe].dano,meu:true,t:2.2});
+  projectiles.push({m,vx:dir.x*(w.id==='besta'?58:46),vy:2.5,vz:dir.z*(w.id==='besta'?58:46),tipo:arrowType,dano:w.dano*CLASSES[P.classe].dano,meu:true,t:2.2});
  }else{
   const c=nearestCreature(w.alcance+1.2);
   const node=nearestNode(3.6);
   if(node&&(!c||dist2(P.pos,node.pos)<dist2(P.pos,c.pos)))gatherNode(node,w);
-  else if(c)hurtCreature(c,w.dano*CLASSES[P.classe].dano*rand(0.85,1.2),{rouba:true});
+  else if(c)hurtCreature(c,w.dano*CLASSES[P.classe].dano*(P.loboT>0?1.6:1)*rand(0.85,1.2),{rouba:true});
  }
  updateHUD();
 }
@@ -524,7 +603,7 @@ function gatherNode(n,w){
 }
 function castPower(id){
  const p=POWERS[id],now=performance.now()/1000;
- const tem=(P.inv['cristal_'+id]||0)>0||CLASSES[P.classe].poder===id||id==='escudo';
+ const tem=temPoder(id);
  if(!tem){toast('Colete um cristal de '+p.nome.split(' ').pop()+' pra usar esse poder.');return}
  if(now<(p._cdEnd||0))return;
  const custo=P.armas.cajado?Math.round(p.mana*0.7):p.mana;
@@ -534,6 +613,29 @@ function castPower(id){
  if(id==='cura'){P.hp=Math.min(P.maxhp,P.hp+45);burst(P.pos.clone().add(new THREE.Vector3(0,1.4,0)),p.cor,24,3);
   dmgNum('+45 vida','#ff9ecb')}
  else if(id==='escudo'){P.shieldT=6;toast('🛡 Escudo mágico ativo por 6s')}
+ else if(id==='teleporte'){
+  burst(P.pos.clone().add(new THREE.Vector3(0,1.2,0)),p.cor,22,4);
+  const alvo=P.mounted||P;
+  alvo.pos.x=clamp(alvo.pos.x+dir.x*14,-WORLD_R,WORLD_R);
+  alvo.pos.z=clamp(alvo.pos.z+dir.z*14,-WORLD_R,WORLD_R);
+  if(P.mounted){P.pos.x=alvo.pos.x;P.pos.z=alvo.pos.z}
+  burst(P.pos.clone().add(new THREE.Vector3(0,1.2,0)),p.cor,22,4);toast('🌀 Teleporte!')}
+ else if(id==='invisivel'){P.invisT=8;toast('👻 Invisível por 8s — os monstros perdem você de vista')}
+ else if(id==='invocar'){
+  const tipo=P.classe==='necromante'?'esqueleto':'lobo';
+  const c=spawnCreature(tipo,P.pos.x+dir.x*3,P.pos.z+dir.z*3);
+  c.domado=true;c.aliado=true;c.seguir=true;c.nome=(tipo==='lobo'?'Lobo':'Esqueleto')+' invocado';
+  burst(c.pos.clone().add(new THREE.Vector3(0,1.2,0)),p.cor,26,4);
+  toast('✨ Você invocou um aliado que luta com você!');gainXP(10)}
+ else if(id==='meteoros'){
+  const cx=P.pos.x+dir.x*18,cz=P.pos.z+dir.z*18;
+  for(let i=0;i<8;i++){
+   const m=sph(0.55,0xff6622);m.material=new THREE.MeshBasicMaterial({color:0xff6622});
+   m.position.set(cx+rand(-9,9),groundY(cx,cz)+26+rand(0,8),cz+rand(-9,9));scene.add(m);
+   projectiles.push({m,vx:rand(-2,2),vy:-16,vz:rand(-2,2),tipo:'meteoro',dano:55,meu:true,t:3});
+  }
+  toast('☄ Chuva de meteoros!')}
+ else if(id==='lobisomem'){P.loboT=20;toast('🐺 Você virou lobisomem por 20s: mais dano e velocidade!')}
  else if(id==='raio'){
   let alvo=nearestCreature(26,true),n=0,origem=P.pos.clone().add(new THREE.Vector3(0,1.8,0));
   while(alvo&&n<4){
@@ -556,7 +658,7 @@ function castPower(id){
 function promptText(){
  const c=creatures.filter(x=>dist2(P.pos,x.pos)<16).sort((a,b)=>dist2(P.pos,a.pos)-dist2(P.pos,b.pos))[0];
  if(c){
-  if(c.desmaiado&&!c.domado)return `E — Alimentar ${c.s.nome} com ${ITEMS[c.s.comida][1]} · Doma ${Math.round(c.doma)}%`;
+  if(c.desmaiado&&!c.domado)return `E — Alimentar ${c.s.nome} com ${(P.inv.racao||0)>0?'Ração de Doma (rápido!)':ITEMS[c.s.comida][1]} · Doma ${Math.round(c.doma)}%`;
   if(c.domado)return `F — Montar em ${c.nome} · T — ${c.seguir?'mandar parar':'mandar seguir'}`;
   return `${c.s.nome} · Vida ${Math.ceil(c.hp)}/${c.maxhp}${c.s.domavel?' · flecha tranquilizante pra domar':''}`;
  }
@@ -573,9 +675,13 @@ function interact(){
    .sort((a,b)=>dist2(P.pos,a.pos)-dist2(P.pos,b.pos))[0];
  if(c){
   const comida=c.s.comida;
-  if((P.inv[comida]||0)<=0){toast('Precisa de '+ITEMS[comida][1]+' pra domar o '+c.s.nome);return}
-  P.inv[comida]--;
-  c.doma+= (P.classe==='domador'?34:18);
+  if((P.inv.racao||0)>0){P.inv.racao--;c.doma+=(P.classe==='domador'?75:55);
+   toast('🥩 Ração de doma! Doma subiu rápido.')}
+  else{
+   if((P.inv[comida]||0)<=0){toast('Precisa de '+ITEMS[comida][1]+' ou Ração de Doma pra domar o '+c.s.nome);return}
+   P.inv[comida]--;
+   c.doma+= (P.classe==='domador'?34:18);
+  }
   burst(c.pos.clone().add(new THREE.Vector3(0,1.6,0)),0xff88bb,14,2.5);
   if(c.doma>=100){
    c.domado=true;c.desmaiado=false;c.torpor=0;c.hp=Math.max(c.hp,c.maxhp*0.6);
@@ -623,6 +729,7 @@ function updateCreatures(dt){
  for(const c of creatures){
   c.moving=false;
   const dP=Math.sqrt(dist2(P.pos,c.pos));
+  if(dP>135&&!c.domado&&!c.s.boss){c.bar.visible=c.barBg.visible=false;continue} // IA longe lenta / limite de mob ativo
   if(c.freezeT>0){c.freezeT-=dt}
   else if(c.desmaiado){c.group.rotation.z=1.35;c.torpor-=dt*1.2;
    if(c.torpor<=0){c.desmaiado=false;c.doma=Math.max(0,c.doma-25);c.group.rotation.z=0;
@@ -631,10 +738,17 @@ function updateCreatures(dt){
    c.group.rotation.z=0;
    if(P.mounted===c){/* controlado pelo jogador */}
    else if(c.domado){
-    if(c.seguir&&dP>5)moveCreature(c,P.pos.x,P.pos.z,c.s.vel*(dP>22?1.7:1),dt);
+    const inimigo=c.aliado?creatures.filter(x=>x.hp>0&&!x.domado&&!x.s.passivo&&dist2(P.pos,x.pos)<900)
+      .sort((a,b)=>dist2(c.pos,a.pos)-dist2(c.pos,b.pos))[0]:null;
+    if(inimigo){
+     const dI=Math.sqrt(dist2(c.pos,inimigo.pos));
+     if(dI>2.2*c.s.escala)moveCreature(c,inimigo.pos.x,inimigo.pos.z,c.s.vel,dt);
+     else{c.atkT-=dt;if(c.atkT<=0){c.atkT=1.1;hurtCreature(inimigo,c.s.dano||12)}}
+    }
+    else if(c.seguir&&dP>5)moveCreature(c,P.pos.x,P.pos.z,c.s.vel*(dP>22?1.7:1),dt);
     else if(dP<3)c.yaw=Math.atan2(P.pos.x-c.pos.x,P.pos.z-c.pos.z);
    }
-   else if(!c.s.passivo&&(dP<(c.s.boss?55:30)||c.aggro)&&dP<90){
+   else if(!c.s.passivo&&P.invisT<=0&&(dP<(c.s.boss?55:30)||c.aggro)&&dP<90){
     c.aggro=true;
     const alcance=c.s.atira?20:2.4*c.s.escala;
     if(dP>alcance)moveCreature(c,P.pos.x,P.pos.z,c.s.vel,dt);
@@ -661,6 +775,9 @@ function updateCreatures(dt){
     if(c.tx!==undefined)moveCreature(c,c.tx,c.tz,c.s.vel*0.35,dt);
    }
   }
+  if(c.poisonT>0){c.poisonT-=dt;c.hp-=6*dt;
+   if(Math.random()<dt*6)burst(c.pos.clone().add(new THREE.Vector3(0,1,0)),0x66ff33,3,2);
+   if(c.hp<=0){killCreature(c);continue}}
   if(c.burnT>0){c.burnT-=dt;c.hp-=7*dt;if(Math.random()<dt*8)burst(c.pos.clone().add(new THREE.Vector3(0,1,0)),0xff7722,3,2);
    if(c.hp<=0){killCreature(c);continue}}
   // altura / voo / animação
@@ -670,6 +787,7 @@ function updateCreatures(dt){
    c.pos.y+=(c.voaY-c.pos.y)*Math.min(1,dt*1.6);
   }else if(P.mounted!==c)c.pos.y=gy;
   c.group.rotation.y=c.yaw;
+  if(c.sombra)c.sombra.position.y=(gy-c.pos.y)/c.s.escala+0.06;
   c.animT+=dt*(c.moving?c.s.vel*1.5:2);
   const legs=c.group.userData.legs||[];
   legs.forEach((l,i)=>l.rotation.x=c.moving?Math.sin(c.animT+(i%2?Math.PI:0))*0.65:0);
@@ -691,6 +809,10 @@ function updateCreatures(dt){
  }else $('bossbar').classList.add('hidden');
 }
 function hurtPlayer(dano,fonte){
+ let defesa=0;
+ if((P.inv.armadura_ferro||0)>0)defesa+=0.45;else if((P.inv.armadura_couro||0)>0)defesa+=0.25;
+ if((P.inv.escudo_ferro||0)>0)defesa+=0.15;
+ dano*=1-Math.min(0.6,defesa);
  if(P.shieldT>0){dano*=0.25;dmgNum('🛡 bloqueado','#9fd0ff')}
  P.hp-=dano;P.hurtT=0.25;dmgNum('-'+Math.round(dano)+' vida','#ff6666');
  if(P.hp<=0){P.hp=0;running=false;$('death').classList.remove('hidden');
@@ -709,6 +831,7 @@ function updateProjectiles(dt){
    if(c){
     if(pr.tipo==='flecha_tranq')hurtCreature(c,4,{torpor:55});
     else if(pr.tipo==='flecha_fogo'){hurtCreature(c,pr.dano);c.burnT=4}
+    else if(pr.tipo==='flecha_veneno'){hurtCreature(c,pr.dano*0.8);c.poisonT=6}
     else if(pr.tipo==='poder_fogo'){hurtCreature(c,pr.dano);c.burnT=3;
       burst(p,0xff5522,22,5)}
     else if(pr.tipo==='poder_gelo'){hurtCreature(c,pr.dano);c.freezeT=3.5;
@@ -720,6 +843,11 @@ function updateProjectiles(dt){
   }
   if(!morreu&&!pr.meu&&Math.hypot(p.x-P.pos.x,p.z-P.pos.z)<1.1&&
      p.y>P.pos.y&&p.y<P.pos.y+2.4){hurtPlayer(pr.dano,'projétil');morreu=true}
+  if(morreu&&pr.tipo==='meteoro'){
+   burst(p,0xff6622,26,6);
+   for(const c of[...creatures])if(c.hp>0&&!c.domado&&Math.hypot(p.x-c.pos.x,p.z-c.pos.z)<6)
+    hurtCreature(c,pr.dano);
+  }
   if(morreu){scene.remove(pr.m);projectiles=projectiles.filter(x=>x!==pr)}
  }
  for(const pt of[...particles]){
@@ -731,11 +859,11 @@ function updateProjectiles(dt){
 
 /* ---------- jogador ---------- */
 function updatePlayer(dt){
- P.atkT-=dt;P.shieldT-=dt;
+ P.atkT-=dt;P.shieldT-=dt;P.invisT-=dt;P.loboT-=dt;
  let mx=0,mz=0;
  if(keys.KeyW)mz+=1;if(keys.KeyS)mz-=1;if(keys.KeyA)mx-=1;if(keys.KeyD)mx+=1;
  const correndo=(keys.ShiftLeft||keys.ShiftRight)&&P.stam>1&&mz!==0;
- let vel=P.mounted?P.mounted.s.vel*(correndo?1.55:0.95):(correndo?9.2:5.6);
+ let vel=(P.mounted?P.mounted.s.vel*(correndo?1.55:0.95):(correndo?9.2:5.6))*(P.loboT>0?1.35:1);
  if(correndo&&!P.mounted)P.stam=Math.max(0,P.stam-16*dt);
  else P.stam=Math.min(100,P.stam+11*dt);
  P.fome=Math.max(0,P.fome-dt*0.55);
@@ -777,7 +905,8 @@ function updatePlayer(dt){
  const legs=P.group.userData.legs,arms=P.group.userData.arms;
  legs.forEach((l,i)=>l.rotation.x=P.mounted?-0.9:(andando?Math.sin(P.animT+(i?Math.PI:0))*0.7:0));
  if(P.atkT<=0.2)arms.forEach((a,i)=>a.rotation.x=andando?Math.sin(P.animT+(i?0:Math.PI))*0.6:0);
- P.group.visible=!firstPerson;
+ P.group.visible=!firstPerson&&P.invisT<=0;
+ P.group.scale.setScalar(P.loboT>0?1.28:1);
  // câmera
  const alvo=new THREE.Vector3(P.pos.x,P.pos.y+2.1,P.pos.z);
  if(firstPerson)camera.position.copy(alvo);
@@ -821,6 +950,15 @@ function updateSky(dt){
  const hh=Math.floor(dayT*24),mm=Math.floor((dayT*24-hh)*60);
  $('clock').textContent=`${alt>0?'☀':'🌙'} Dia ${day} · ${String(hh).padStart(2,'0')}:${String(mm).padStart(2,'0')}`;
  if(window.__alien)window.__alien.userData.spin.rotation.y+=dt*0.35;
+ rainT-=dt;
+ if(rainT<=0){raining=!raining;rainT=raining?rand(25,45):rand(70,150);
+  if(running)toast(raining?'🌧 Começou a chover...':'☀ A chuva parou.')}
+ if(rain){rain.visible=raining;
+  if(raining){rain.position.set(P.pos.x,P.pos.y,P.pos.z);
+   const rp=rain.geometry.attributes.position;
+   for(let i=0;i<rp.count;i++){let y=rp.getY(i)-28*dt;if(y<0)y=35;rp.setY(i,y)}
+   rp.needsUpdate=true}}
+ for(const t of grassTufts)t.visible=Math.hypot(t.position.x-P.pos.x,t.position.z-P.pos.z)<58;
  for(const n of nodes)if(n.spin){n.group.rotation.y+=dt*1.4;
   n.group.position.y=groundY(n.pos.x,n.pos.z)+1+Math.sin(performance.now()/500+n.pos.x)*0.18}
 }
@@ -941,7 +1079,7 @@ addEventListener('keydown',e=>{
  if(paused&&e.code!=='Tab'&&e.code!=='KeyI'&&e.code!=='KeyH')return;
  if(e.code.startsWith('Digit')){
   const i=+e.code.slice(5)-1;
-  if(i>=0&&i<5){weaponIdx=i;updateHUD()}
+  if(i>=0&&i<WEAPONS.length){weaponIdx=i;updateHUD()}
  }
  else if(e.code==='KeyE')interact();
  else if(e.code==='KeyF')toggleMount();
@@ -950,8 +1088,8 @@ addEventListener('keydown',e=>{
   if(c){c.seguir=!c.seguir;toast(c.nome+(c.seguir?' vai te seguir.':' vai ficar parado.'))}
  }
  else if(e.code==='KeyQ'){
-  const tipos=['flecha','flecha_fogo','flecha_tranq'];
-  arrowType=tipos[(tipos.indexOf(arrowType)+1)%3];
+  const tipos=['flecha','flecha_fogo','flecha_tranq','flecha_veneno'];
+  arrowType=tipos[(tipos.indexOf(arrowType)+1)%tipos.length];
   toast('Flecha: '+ITEMS[arrowType][1]);updateHUD();
  }
  else if(e.code==='KeyC'){firstPerson=!firstPerson;toast(firstPerson?'Primeira pessoa':'Terceira pessoa')}
@@ -983,6 +1121,11 @@ addEventListener('keydown',e=>{
  else if(e.code==='KeyC2')castPower('raio');
  else if(e.code==='KeyV')castPower('cura');
  else if(e.code==='KeyG')castPower('escudo');
+ else if(e.code==='KeyN')castPower('teleporte');
+ else if(e.code==='KeyM')castPower('invisivel');
+ else if(e.code==='KeyJ')castPower('invocar');
+ else if(e.code==='KeyK')castPower('meteoros');
+ else if(e.code==='KeyL')castPower('lobisomem');
 });
 addEventListener('keyup',e=>keys[e.code]=false);
 // tecla C é câmera; raio fica no botão de poder clicável e na tecla B

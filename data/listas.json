@@ -1,5 +1,5 @@
 {
- "descricao": "Listas de 50 itens por categoria passadas pelo Adão em 2026-12-31. 'no_jogo' marca o que já entrou na v0.1; o resto entra nas próximas atualizações, um lote por vez.",
+ "descricao": "Listas de 50 itens por categoria passadas pelo Adão em 2026-12-31. 'no_jogo' marca o que já entrou (v0.1 + v0.2); o resto entra nas próximas atualizações, um lote por vez. Online/MMORPG fica para depois, por decisão do Adão.",
  "categorias": {
   "performance_grafico": [
    {
@@ -45,7 +45,7 @@
    {
     "n": 9,
     "nome": "Frustum culling",
-    "no_jogo": false
+    "no_jogo": true
    },
    {
     "n": 10,
@@ -100,12 +100,12 @@
    {
     "n": 20,
     "nome": "IA longe lenta",
-    "no_jogo": false
+    "no_jogo": true
    },
    {
     "n": 21,
     "nome": "Grama só perto",
-    "no_jogo": false
+    "no_jogo": true
    },
    {
     "n": 22,
@@ -115,7 +115,7 @@
    {
     "n": 23,
     "nome": "Sem sombra real em mob comum",
-    "no_jogo": false
+    "no_jogo": true
    },
    {
     "n": 24,
@@ -165,12 +165,12 @@
    {
     "n": 33,
     "nome": "Animação longe desligada",
-    "no_jogo": false
+    "no_jogo": true
    },
    {
     "n": 34,
     "nome": "Partícula máxima 200",
-    "no_jogo": false
+    "no_jogo": true
    },
    {
     "n": 35,
@@ -245,7 +245,7 @@
    {
     "n": 49,
     "nome": "Chuva com pouca partícula",
-    "no_jogo": false
+    "no_jogo": true
    },
    {
     "n": 50,
@@ -277,7 +277,7 @@
    {
     "n": 5,
     "nome": "Argentavis",
-    "no_jogo": false
+    "no_jogo": true
    },
    {
     "n": 6,
@@ -292,12 +292,12 @@
    {
     "n": 8,
     "nome": "Anquilossauro",
-    "no_jogo": false
+    "no_jogo": true
    },
    {
     "n": 9,
     "nome": "Estegossauro",
-    "no_jogo": false
+    "no_jogo": true
    },
    {
     "n": 10,
@@ -307,7 +307,7 @@
    {
     "n": 11,
     "nome": "Dilofossauro",
-    "no_jogo": false
+    "no_jogo": true
    },
    {
     "n": 12,
@@ -377,7 +377,7 @@
    {
     "n": 25,
     "nome": "Tartaruga gigante",
-    "no_jogo": false
+    "no_jogo": true
    },
    {
     "n": 26,
@@ -397,7 +397,7 @@
    {
     "n": 29,
     "nome": "Urso",
-    "no_jogo": false
+    "no_jogo": true
    },
    {
     "n": 30,
@@ -514,7 +514,7 @@
    {
     "n": 2,
     "nome": "Orc",
-    "no_jogo": false
+    "no_jogo": true
    },
    {
     "n": 3,
@@ -549,7 +549,7 @@
    {
     "n": 9,
     "nome": "Troll",
-    "no_jogo": false
+    "no_jogo": true
    },
    {
     "n": 10,
@@ -579,7 +579,7 @@
    {
     "n": 15,
     "nome": "Dragão fogo",
-    "no_jogo": false
+    "no_jogo": true
    },
    {
     "n": 16,
@@ -684,7 +684,7 @@
    {
     "n": 36,
     "nome": "Robô sentinela",
-    "no_jogo": false
+    "no_jogo": true
    },
    {
     "n": 37,
@@ -801,7 +801,7 @@
    {
     "n": 9,
     "nome": "Espada aço",
-    "no_jogo": false
+    "no_jogo": true
    },
    {
     "n": 10,
@@ -826,7 +826,7 @@
    {
     "n": 14,
     "nome": "Besta",
-    "no_jogo": false
+    "no_jogo": true
    },
    {
     "n": 15,
@@ -841,7 +841,7 @@
    {
     "n": 17,
     "nome": "Flecha veneno",
-    "no_jogo": false
+    "no_jogo": true
    },
    {
     "n": 18,
@@ -891,7 +891,7 @@
    {
     "n": 27,
     "nome": "Escudo ferro",
-    "no_jogo": false
+    "no_jogo": true
    },
    {
     "n": 28,
@@ -906,12 +906,12 @@
    {
     "n": 30,
     "nome": "Armadura couro",
-    "no_jogo": false
+    "no_jogo": true
    },
    {
     "n": 31,
     "nome": "Armadura ferro",
-    "no_jogo": false
+    "no_jogo": true
    },
    {
     "n": 32,
@@ -981,7 +981,7 @@
    {
     "n": 45,
     "nome": "Ração domar",
-    "no_jogo": false
+    "no_jogo": true
    },
    {
     "n": 46,
@@ -1038,7 +1038,7 @@
    {
     "n": 6,
     "nome": "Roxo veneno",
-    "no_jogo": false
+    "no_jogo": true
    },
    {
     "n": 7,
@@ -1048,7 +1048,7 @@
    {
     "n": 8,
     "nome": "Laranja terra",
-    "no_jogo": false
+    "no_jogo": true
    },
    {
     "n": 9,
@@ -1128,27 +1128,27 @@
    {
     "n": 24,
     "nome": "Poder invisível",
-    "no_jogo": false
+    "no_jogo": true
    },
    {
     "n": 25,
     "nome": "Poder teleporte",
-    "no_jogo": false
+    "no_jogo": true
    },
    {
     "n": 26,
     "nome": "Poder invocar lobo",
-    "no_jogo": false
+    "no_jogo": true
    },
    {
     "n": 27,
     "nome": "Poder invocar esqueleto",
-    "no_jogo": false
+    "no_jogo": true
    },
    {
     "n": 28,
     "nome": "Poder transformar lobisomem",
-    "no_jogo": false
+    "no_jogo": true
    },
    {
     "n": 29,
@@ -1158,7 +1158,7 @@
    {
     "n": 30,
     "nome": "Poder chuva meteoros",
-    "no_jogo": false
+    "no_jogo": true
    },
    {
     "n": 31,

@@ -4,7 +4,7 @@ Jogo tipo Ark, **medieval, com dinossauros, magia e alienígenas**, feito para P
 
 Você acorda numa ilha com praia, floresta, montanha com ruína de castelo, vulcão e um cristal alienígena gigante caído do céu. Colete recursos, fabrique ferramentas, dome dinossauros e monte neles, colete cristais de poder, construa sua base e enfrente monstros, aliens e o Rei Esqueleto.
 
-> **Estado atual (v0.1):** protótipo **single-player** jogável do começo ao fim, com aventureiros NPC simulando outros jogadores. O modo online/MMORPG de verdade fica para depois, porque precisa de servidor — a estrutura do jogo já foi feita pensando nisso, sem bloquear o futuro online.
+> **Estado atual (v0.2):** protótipo **single-player** jogável do começo ao fim, com aventureiros NPC simulando outros jogadores. O modo online/MMORPG de verdade fica para depois, porque precisa de servidor — a estrutura do jogo já foi feita pensando nisso, sem bloquear o futuro online.
 
 ## Como jogar
 
@@ -31,10 +31,11 @@ Abrir o arquivo direto com dois cliques pode bloquear o carregamento dos scripts
 | Mouse (arrastar) | Girar a câmera |
 | Rodinha | Zoom da câmera |
 | Clique | Bater / atirar / coletar |
-| 1–5 | Machado, picareta, espada, arco, cajado |
+| 1–7 | Machado, picareta, espada, arco, cajado, espada de aço, besta |
 | E | Coletar, alimentar bicho desmaiado, baú |
-| Q | Trocar flecha: normal → fogo → tranquilizante |
+| Q | Trocar flecha: normal → fogo → tranquilizante → veneno |
 | Z / X / B / V / G | Bola de fogo, congelar, raio em cadeia, cura, escudo |
+| N / M / J / K / L | Teleporte, invisível, invocar aliado, chuva de meteoros, virar lobisomem |
 | R | Dash |
 | U | Usar poção / comida / fruta |
 | Tab ou I | Inventário e fabricação |
@@ -44,7 +45,16 @@ Abrir o arquivo direto com dois cliques pode bloquear o carregamento dos scripts
 | C | Primeira / terceira pessoa |
 | Esc | Pausa (qualidade, FOV, salvar) |
 
-## O que já tem na v0.1
+## Novidades da v0.2
+
+- **Novos dinossauros e animais**: estegossauro, anquilossauro, dilofossauro que cospe veneno, argentavis (voador maior, montável), tartaruga gigante (montável) e urso.
+- **Novos monstros**: orc, troll, robô sentinela e **dragão de fogo** voando perto do vulcão.
+- **Itens e armaduras**: espada de aço, besta, flecha de veneno, **armadura de couro e de ferro** (reduzem dano de verdade), escudo de ferro e **ração de doma** (alimentar com ela enche a barra de doma bem mais rápido).
+- **Poderes novos**: teleporte (N), invisível (M), invocar aliado (J — lobo, ou esqueleto se for necromante, e ele luta com você), chuva de meteoros (K) e virar lobisomem (L, mais dano e velocidade por 20s). Cristais de veneno e terra novos no mundo.
+- **Performance e clima**: chuva com poucas partículas de tempos em tempos, grama só aparece perto do jogador, sombra falsa embaixo dos bichos, IA longe lenta (bicho muito longe não gasta processamento) e limite de partículas.
+- Contagem honesta das listas: **97 de 250** itens marcados em `data/listas.json` (73 de conteúdo + 24 de técnica de performance/gráfico).
+
+## O que já tinha na v0.1
 
 - **Ilha aberta** com praia, floresta, lago, montanha com castelo em ruínas, vulcão e cristal alienígena, ciclo dia/noite, névoa, minimapa, FPS na tela, qualidade baixa/média/alta e FOV ajustável.
 - **5 classes**: Guerreiro, Arqueiro, Mago, Domador e Necromante, cada uma com vida, mana e poder inicial diferentes.
@@ -62,9 +72,10 @@ As listas completas de 50 itens por categoria que o Adão passou estão em [`dat
 
 O jogo roda dentro de um app desktop leve (Electron). O `.exe` é gerado pelo GitHub Actions:
 
-1. No repositório, crie o arquivo `.github/workflows/exe.yml` com o conteúdo de [`docs/workflow-exe.yml`](docs/workflow-exe.yml) (esse arquivo precisa ser criado pelo dono do repositório).
-2. Faça um push na `main` ou rode o workflow manualmente na aba **Actions**.
-3. Quando terminar verde, baixe o artefato **Arkon-windows** — dentro do zip está o `Arkon.exe`.
+O workflow já existe no repositório (`.github/workflows/main.yml`, criado pelo Adão) e o build da v0.1 passou. A cada push na `main`, o GitHub Actions gera o `.exe` de novo:
+
+1. Abra a aba **Actions** do repositório e o run mais recente de "Gerar Arkon.exe".
+2. Quando terminar verde, baixe o artefato **Arkon-windows** — dentro do zip está o `Arkon.exe`.
 
 Para rodar em modo de desenvolvimento: `npm install` e depois `npm start`. Para gerar o `.exe` localmente num Windows: `npm run dist`.
 
@@ -82,4 +93,4 @@ docs/          workflow do GitHub Actions pronto para copiar
 
 - **Online ainda não**: é single-player com NPCs; MMORPG de verdade precisa de servidor e vem depois.
 - Modelos low-poly feitos por código (caixas e primitivas), sem assets externos — leve para rodar bem em PC comum.
-- Nem todos os 250 itens das listas entraram ainda; a v0.1 é o núcleo jogável completo, e o resto entra em lotes.
+- Nem todos os 250 itens das listas entraram ainda (97 marcados, contando técnica); o resto entra em lotes.
