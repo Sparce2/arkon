@@ -7,7 +7,7 @@ function createWindow() {
     height: 800,
     autoHideMenuBar: true,
     title: 'Arkon',
-    webPreferences: { contextIsolation: true }
+    webPreferences: { contextIsolation: true, preload: path.join(__dirname, 'preload.js') }
   });
   win.maximize();
   win.loadFile(path.join(__dirname, 'game', 'index.html'));

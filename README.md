@@ -92,6 +92,18 @@ Da lista de **50 melhorias de animação** do Adão ([`data/animacoes.json`](dat
 
 As listas completas de 50 itens por categoria que o Adão passou estão em [`data/listas.json`](data/listas.json), marcando o que já entrou. As próximas atualizações saem dessa lista, um lote por vez.
 
+## Texturas (opcional, você pode baixar)
+
+O jogo já está preparado para receber texturas: basta colocar os arquivos em
+[`game/assets/texturas/`](game/assets/texturas/README.md) com os nomes esperados
+(`grama.png`, `terra.png`, `pedra.png`, `areia.png`, `madeira.png`, `folha.png`,
+`castelo.png`, `cristal.png`, `escamas.png`, e opcionais `agua.png`/`metal.png`).
+Se o arquivo existir, o jogo usa a textura; se não existir, fica a cor atual —
+nada quebra. Detalhes e dicas de onde baixar estão no README da pasta.
+
+**Créditos das texturas:** nenhuma textura externa por enquanto (tudo cor por código).
+Quando o Adão mandar as dele, a fonte/licença entra aqui.
+
 ## Como gerar o Arkon.exe
 
 O jogo roda dentro de um app desktop leve (Electron). O `.exe` é gerado pelo GitHub Actions:

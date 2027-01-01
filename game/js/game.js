@@ -156,6 +156,46 @@ function geoSph(r){const k='s'+r;return _geoCache[k]||(_geoCache[k]=new THREE.Sp
 function box(w,h,d,c,x=0,y=0,z=0){const m=new THREE.Mesh(geoBox(w,h,d),mat(c));m.position.set(x,y,z);return m}
 function cone(r,h,c,x=0,y=0,z=0){const m=new THREE.Mesh(geoCone(r,h),mat(c));m.position.set(x,y,z);return m}
 function sph(r,c,x=0,y=0,z=0){const m=new THREE.Mesh(geoSph(r),mat(c));m.position.set(x,y,z);return m}
+/* Texturas opcionais do Adao: game/assets/texturas/<nome>.png
+   Se o arquivo existir, o jogo usa; se nao, fica a cor atual (fallback).
+   No .exe o preload le o arquivo; no navegador tenta carregar pela URL. */
+const _texMats={},_texCache={};
+function texMat(nome,cor,repeat=1,manterCor=false){
+ const m=new THREE.MeshLambertMaterial({color:cor});
+ (_texMats[nome]=_texMats[nome]||[]).push({m,repeat,manterCor});
+ carregarTextura(nome);
+ return m;
+}
+function aplicarTextura(nome,img){
+ for(const reg of _texMats[nome]||[]){
+  const tex=new THREE.Texture(img);
+  tex.wrapS=tex.wrapT=THREE.RepeatWrapping;
+  tex.repeat.set(reg.repeat,reg.repeat);
+  tex.encoding=THREE.sRGBEncoding;
+  tex.needsUpdate=true;
+  reg.m.map=tex;
+  if(!reg.manterCor)reg.m.color.setHex(0xffffff);
+  reg.m.needsUpdate=true;
+ }
+}
+function carregarTextura(nome){
+ if(_texCache[nome])return;_texCache[nome]=true;
+ const tentarUrl=url=>{
+  if(typeof Image==='undefined')return;
+  const img=new Image();
+  img.onload=()=>aplicarTextura(nome,img);
+  img.onerror=()=>{}; // sem arquivo: fallback pra cor, sem erro na tela
+  img.src=url;
+ };
+ try{
+  if(window.arkonAssets&&window.arkonAssets.textura){
+   const dataUrl=window.arkonAssets.textura(nome);
+   if(dataUrl)tentarUrl(dataUrl);
+   return;
+  }
+ }catch(e){}
+ tentarUrl('assets/texturas/'+nome+'.png');
+}
 function setInstance(mesh,i,x,y,z,ry,sx,sy,sz){
  const d=setInstance._d||(setInstance._d=new THREE.Object3D());
  d.position.set(x,y,z);d.rotation.set(0,ry||0,0);d.scale.set(sx,sy,sz);
@@ -219,9 +259,14 @@ function buildWorld(){
  }
  geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
  geo.computeVertexNormals();
- scene.add(new THREE.Mesh(geo,new THREE.MeshLambertMaterial({vertexColors:true})));
- water=new THREE.Mesh(new THREE.PlaneGeometry(size,size),
-   new THREE.MeshLambertMaterial({color:0x2277bb,transparent:true,opacity:0.72}));
+ const terrenoMat=new THREE.MeshLambertMaterial({vertexColors:true});
+ (_texMats.grama=_texMats.grama||[]).push({m:terrenoMat,repeat:90,manterCor:true});
+ carregarTextura('grama');
+ scene.add(new THREE.Mesh(geo,terrenoMat));
+ const aguaMat=new THREE.MeshLambertMaterial({color:0x2277bb,transparent:true,opacity:0.72});
+ (_texMats.agua=_texMats.agua||[]).push({m:aguaMat,repeat:26,manterCor:true});
+ carregarTextura('agua');
+ water=new THREE.Mesh(new THREE.PlaneGeometry(size,size),aguaMat);
  water.rotation.x=-Math.PI/2;water.position.y=0.55;scene.add(water);
  scatterNature();buildCastle();buildAlienCrystal();buildVolcano();
  // grama instanciada (1 draw call) e só perto do jogador
@@ -283,8 +328,8 @@ function scatterNature(){
   const mesh=new THREE.InstancedMesh(geo,material,list.length);
   mesh.frustumCulled=false;scene.add(mesh);return mesh;
  };
- const trunkMesh=mk(new THREE.CylinderGeometry(0.28,0.42,2.6,6),mat(0x6b4423),arvores);
- const leafMesh=mk(new THREE.ConeGeometry(1.9,4.6,7),mat(0x2e7d32),arvores);
+ const trunkMesh=mk(new THREE.CylinderGeometry(0.28,0.42,2.6,6),texMat('madeira',0x6b4423,2),arvores);
+ const leafMesh=mk(new THREE.ConeGeometry(1.9,4.6,7),texMat('folha',0x2e7d32,3),arvores);
  arvores.forEach((n,i)=>{
   n.inst={index:i,ry:n.ry,parts:[
    {mesh:trunkMesh,dy:1.3,sx:1,sy:1,sz:1},
@@ -292,11 +337,11 @@ function scatterNature(){
   refreshNodeInstance(n,1);
  });
  const rockGeo=new THREE.DodecahedronGeometry(1);
- const pedraMesh=mk(rockGeo,mat(0x8d8d8d),pedras);
- const metalMesh=mk(rockGeo,mat(0x9a7b4f),metais);
+ const pedraMesh=mk(rockGeo,texMat('pedra',0x8d8d8d,2),pedras);
+ const metalMesh=mk(rockGeo,texMat('metal',0x9a7b4f,2),metais);
  pedras.forEach((n,i)=>{n.inst={index:i,ry:n.ry,parts:[{mesh:pedraMesh,dy:0.5,sx:n.ls,sy:n.ls,sz:n.ls}]};refreshNodeInstance(n,1)});
  metais.forEach((n,i)=>{n.inst={index:i,ry:n.ry,parts:[{mesh:metalMesh,dy:0.5,sx:n.ls,sy:n.ls,sz:n.ls}]};refreshNodeInstance(n,1)});
- const bushMesh=mk(geoSph(1),mat(0x558b2f),arbustos);
+ const bushMesh=mk(geoSph(1),texMat('folha',0x558b2f,2,true),arbustos);
  arbustos.forEach((n,i)=>{n.inst={index:i,ry:n.ry,parts:[{mesh:bushMesh,dy:0.55,sx:n.ls,sy:n.ls*0.85,sz:n.ls}]};refreshNodeInstance(n,1)});
  const crys=[['cristal_fogo',0xff4422,150,-120],['cristal_gelo',0x55bbff,-120,-110],
   ['cristal_raio',0xffdd33,120,90],['cristal_natureza',0x33cc66,-60,80],
@@ -305,26 +350,26 @@ function scatterNature(){
  for(const [id,cor,cx,cz] of crys)for(let i=0;i<7;i++){
   const x=cx+rand(-26,26),z=cz+rand(-26,26),y=Math.max(groundY(x,z),0.8);
   const m=new THREE.Mesh(new THREE.OctahedronGeometry(rand(0.5,1.0)),
-    basicMat(cor));
+    texMat('cristal',cor,1,true));
   m.position.set(x,y+1,z);m.rotation.y=rand(0,3);scene.add(m);
   nodes.push({tipo:id,pos:m.position,group:m,hp:40,restante:3,spin:true});
  }
 }
 function buildCastle(){ // ruína medieval na montanha
  const cx=-120,cz=-110,cy=groundY(cx,cz),g=new THREE.Group();
- const stone=0x9a958a;
+ const stone=0x9a958a,stoneMat=texMat('castelo',stone,3);
  for(const [x,z] of [[-14,-14],[14,-14],[-14,14],[14,14]]){
-  const t=new THREE.Mesh(new THREE.CylinderGeometry(3.4,3.8,17,9),mat(stone));
+  const t=new THREE.Mesh(new THREE.CylinderGeometry(3.4,3.8,17,9),stoneMat);
   t.position.set(x,8.5,z);g.add(t);g.add(cone(4.2,5,0x5d4037,x,19.5,z));
   colliders.push({x:cx+x,z:cz+z,r:3.8});
  }
  for(let i=0;i<4;i++){
-  const w=box(28,8,1.6,stone,0,4,0);
+  const w=new THREE.Mesh(geoBox(28,8,1.6),stoneMat);w.position.set(0,4,0);
   const a=i*Math.PI/2;w.position.set(Math.sin(a)*14,4,Math.cos(a)*14);w.rotation.y=a;
   if(i===0)w.scale.x=0.62; // parede quebrada / entrada
   g.add(w);
  }
- g.add(box(10,12,10,stone,0,6,0));g.add(cone(7.5,7,0x37474f,0,15.5,0));
+ const keep=new THREE.Mesh(geoBox(10,12,10),stoneMat);keep.position.set(0,6,0);g.add(keep);g.add(cone(7.5,7,0x37474f,0,15.5,0));
  colliders.push({x:cx,z:cz,r:7});
  const banner=box(0.15,6,3,0xb71c1c,0,10,5.2);g.add(banner);
  g.position.set(cx,cy,cz);scene.add(g);
@@ -374,11 +419,17 @@ function humanoid(corpo,pele,extra){
  g.userData.legs=legs;g.userData.arms=arms;g.userData.head=head;g.userData.eyes=eyes;
  g.userData.mouth=mouth;g.userData.torso=torso;return g;
 }
+let _escamasAtual=false;
 function quadruped(o){
+ o.escamas=o.escamas||_escamasAtual;
  const g=new THREE.Group(),L=o.compr||2.2,H=o.altura||1.1;
- g.add(box(0.85*o.larg,H*0.72,L,o.cor,0,H,0));
+ const matCorpo=o.escamas?texMat('escamas',o.cor,2,true):mat(o.cor);
+ const matCor2=o.escamas?texMat('escamas',o.cor2||o.cor,2,true):mat(o.cor2||o.cor);
+ const corpoMesh=new THREE.Mesh(geoBox(0.85*o.larg,H*0.72,L),matCorpo);
+ corpoMesh.position.set(0,H,0);g.add(corpoMesh);
  const head=new THREE.Group();head.position.set(0,H+0.25,L/2);
- head.add(box(0.55*o.larg,0.55,0.95,o.cor2||o.cor,0,0,0.4));
+ const headMesh=new THREE.Mesh(geoBox(0.55*o.larg,0.55,0.95),matCor2);
+ headMesh.position.set(0,0,0.4);head.add(headMesh);
  if(o.bico)head.add(cone(0.22,0.9,0xf2a541,0,-0.05,1.15)).children;
  if(o.crista){const c=cone(0.5,1.1,o.crista,0,0.65,-0.15);c.rotation.x=-0.5;head.add(c)}
  if(o.chifres){for(const s of[-1,1]){const ch=cone(0.13,1.0,0xf5eeda,0.42*s,0.25,0.75);ch.rotation.x=1.25;head.add(ch)}
@@ -387,15 +438,18 @@ function quadruped(o){
  if(o.juba)head.add(sph(0.62,0x5d4037,0,0.05,-0.25));
  const eyes=box(0.4*o.larg,0.09,0.03,0x181818,0,0.14,0.89);head.add(eyes);
  const jaw=new THREE.Group();jaw.position.set(0,-0.2,0.1);
- jaw.add(box(0.44*o.larg,0.15,0.85,o.cor2||o.cor,0,-0.06,0.38));head.add(jaw);
+ const jawMesh=new THREE.Mesh(geoBox(0.44*o.larg,0.15,0.85),matCor2);
+ jawMesh.position.set(0,-0.06,0.38);jaw.add(jawMesh);head.add(jaw);
  g.add(head);
  const tail=new THREE.Group();tail.position.set(0,H+0.08,-L/2+0.1);
- const tailMesh=cone(0.3*o.larg,L*0.85,o.cor,0,0.12,-L*0.4);tailMesh.rotation.x=-1.85;
+ const tailMesh=new THREE.Mesh(geoCone(0.3*o.larg,L*0.85),matCorpo);
+ tailMesh.position.set(0,0.12,-L*0.4);tailMesh.rotation.x=-1.85;
  tail.add(tailMesh);g.add(tail);
  const legs=[];
  for(const sx of[-1,1])for(const sz of[-1,1]){
   const leg=new THREE.Group();leg.position.set(0.34*o.larg*sx,H-0.15,sz*(L/2-0.35));
-  leg.add(box(0.3*o.larg,H,0.34*o.larg,o.cor2||o.cor,0,-H/2,0));g.add(leg);legs.push(leg);
+  const legMesh=new THREE.Mesh(geoBox(0.3*o.larg,H,0.34*o.larg),matCor2);
+  legMesh.position.set(0,-H/2,0);leg.add(legMesh);g.add(leg);legs.push(leg);
  }
  if(o.placas)for(let i=0;i<5;i++){const p=cone(0.55,0.9,0x8d6e63,0,H+0.75,-L/2+0.4+i*(L-0.8)/4);p.scale.z=0.35;g.add(p)}
  if(o.asa){
@@ -411,19 +465,19 @@ const SPECIES={
  dodo:{nome:'Dodô',hp:35,vel:2.2,dano:0,xp:8,domavel:true,passivo:true,escala:0.55,
    modelo:()=>quadruped({cor:0x8d9db6,cor2:0x6b7c99,compr:1.0,altura:0.75,larg:0.8,bico:true}),
    drops:{carne:2,fruta:1},comida:'fruta'},
- parassauro:{nome:'Parassaurolofo',hp:180,vel:4.2,dano:6,xp:35,domavel:true,passivo:true,escala:1.25,
+ parassauro:{escamas:true,nome:'Parassaurolofo',hp:180,vel:4.2,dano:6,xp:35,domavel:true,passivo:true,escala:1.25,
    modelo:()=>quadruped({cor:0x7a9e43,cor2:0x5d7d33,compr:3.4,altura:1.7,larg:1.1,crista:0xd84315}),
    drops:{carne:6,couro:4},comida:'fruta'},
- raptor:{nome:'Velociraptor',hp:150,vel:8.5,dano:16,xp:55,domavel:true,escala:0.95,montavel:true,
+ raptor:{escamas:true,nome:'Velociraptor',hp:150,vel:8.5,dano:16,xp:55,domavel:true,escala:0.95,montavel:true,
    modelo:()=>quadruped({cor:0xa9713c,cor2:0x8a5a2b,compr:2.6,altura:1.25,larg:0.8,crista:0x5d4037}),
    drops:{carne:5,couro:3},comida:'carne'},
- triceratops:{nome:'Triceratops',hp:420,vel:4.6,dano:24,xp:90,domavel:true,escala:1.5,
+ triceratops:{escamas:true,nome:'Triceratops',hp:420,vel:4.6,dano:24,xp:90,domavel:true,escala:1.5,
    modelo:()=>quadruped({cor:0x6d8a5a,cor2:0x55703f,compr:3.8,altura:1.8,larg:1.5,chifres:true}),
    drops:{carne:10,couro:8},comida:'fruta'},
- pteranodonte:{nome:'Pteranodonte',hp:120,vel:11,dano:10,xp:60,domavel:true,escala:0.9,voa:true,montavel:true,
+ pteranodonte:{escamas:true,nome:'Pteranodonte',hp:120,vel:11,dano:10,xp:60,domavel:true,escala:0.9,voa:true,montavel:true,
    modelo:()=>quadruped({cor:0xb08968,cor2:0x8a6a4a,compr:1.8,altura:0.9,larg:0.7,bico:true,asa:true,crista:0xd84315}),
    drops:{carne:4,couro:2},comida:'carne'},
- trex:{nome:'T-Rex',hp:950,vel:6.4,dano:45,xp:300,escala:2.5,
+ trex:{escamas:true,nome:'T-Rex',hp:950,vel:6.4,dano:45,xp:300,escala:2.5,
    modelo:()=>quadruped({cor:0x5d6e46,cor2:0x46543a,compr:5.2,altura:2.6,larg:1.5}),
    drops:{carne:20,couro:12,osso:4}},
  lobo:{nome:'Lobo',hp:90,vel:7.5,dano:13,xp:35,domavel:true,escala:0.8,
@@ -451,19 +505,19 @@ const SPECIES={
      const r=new THREE.Mesh(new THREE.TorusGeometry(0.85,0.09,8,24),mat(0x90a4ae));
      r.rotation.x=Math.PI/2;r.position.y=1;g.add(r);g.userData.wings=[r];return g},
    drops:{metal:3,cristal_raio:1}},
- estegossauro:{nome:'Estegossauro',hp:520,vel:3.8,dano:20,xp:110,domavel:true,passivo:true,escala:1.55,
+ estegossauro:{escamas:true,nome:'Estegossauro',hp:520,vel:3.8,dano:20,xp:110,domavel:true,passivo:true,escala:1.55,
    modelo:()=>quadruped({cor:0x7d8c5c,cor2:0x5f6e44,compr:4.0,altura:1.9,larg:1.4,placas:true}),
    drops:{carne:12,couro:9},comida:'fruta'},
- anquilossauro:{nome:'Anquilossauro',hp:650,vel:3.4,dano:28,xp:130,domavel:true,passivo:true,escala:1.45,
+ anquilossauro:{escamas:true,nome:'Anquilossauro',hp:650,vel:3.4,dano:28,xp:130,domavel:true,passivo:true,escala:1.45,
    modelo:()=>quadruped({cor:0x8a7a5a,cor2:0x6e6046,compr:3.6,altura:1.5,larg:1.7,placas:true}),
    drops:{carne:12,couro:10,metal:2},comida:'fruta'},
- dilofossauro:{nome:'Dilofossauro',hp:110,vel:6.2,dano:12,xp:55,domavel:true,escala:0.85,atira:true,magia:0x66ff33,
+ dilofossauro:{escamas:true,nome:'Dilofossauro',hp:110,vel:6.2,dano:12,xp:55,domavel:true,escala:0.85,atira:true,magia:0x66ff33,
    modelo:()=>quadruped({cor:0x9e7b4f,cor2:0x7a5c36,compr:2.2,altura:1.15,larg:0.75,crista:0x66bb33}),
    drops:{carne:4,couro:3,cristal_veneno:1},comida:'carne'},
- argentavis:{nome:'Argentavis',hp:220,vel:13,dano:16,xp:95,domavel:true,escala:1.25,voa:true,montavel:true,
+ argentavis:{escamas:true,nome:'Argentavis',hp:220,vel:13,dano:16,xp:95,domavel:true,escala:1.25,voa:true,montavel:true,
    modelo:()=>quadruped({cor:0x6d5a4a,cor2:0xf0e6d2,compr:2.2,altura:1.1,larg:0.85,bico:true,asa:true,orelhas:true}),
    drops:{carne:6,couro:3},comida:'carne'},
- tartaruga:{nome:'Tartaruga Gigante',hp:480,vel:2.4,dano:8,xp:80,domavel:true,passivo:true,escala:1.5,montavel:true,
+ tartaruga:{escamas:true,nome:'Tartaruga Gigante',hp:480,vel:2.4,dano:8,xp:80,domavel:true,passivo:true,escala:1.5,montavel:true,
    modelo:()=>quadruped({cor:0x4e7a52,cor2:0x3a5f3e,compr:3.0,altura:1.15,larg:1.9,placas:true}),
    drops:{carne:8,couro:6},comida:'fruta'},
  urso:{nome:'Urso',hp:340,vel:6.6,dano:26,xp:100,escala:1.3,
@@ -479,7 +533,7 @@ const SPECIES={
    modelo:()=>humanoid(0x455a64,0x90a4ae,g=>{g.add(sph(0.2,0xff2244,0,2.05,0.3));
      g.add(box(0.95,0.7,0.55,0x607d8b,0,1.35,0))}),
    drops:{metal:8,cristal_raio:2}},
- dragao_fogo:{nome:'Dragão de Fogo',hp:780,vel:10.5,dano:36,xp:420,escala:2.1,voa:true,atira:true,magia:0xff5522,
+ dragao_fogo:{escamas:true,nome:'Dragão de Fogo',hp:780,vel:10.5,dano:36,xp:420,escala:2.1,voa:true,atira:true,magia:0xff5522,
    modelo:()=>quadruped({cor:0xb03a2e,cor2:0x7e241a,compr:4.6,altura:1.9,larg:1.25,asa:true,chifres:true,crista:0xff9800}),
    drops:{carne:14,couro:10,cristal_fogo:3}},
  golem:{nome:'Golem de Pedra',hp:720,vel:3.1,dano:36,xp:240,escala:1.75,
@@ -515,7 +569,9 @@ const SPECIES={
      g.add(box(1.1,1.3,0.12,0x6a1b9a,0,1.25,-0.32))}),
    drops:{osso:10,cristal_sombra:2,metal:8,pocao_vida:2}}};
 function spawnCreature(tipo,x,z,opts={}){
- const s=SPECIES[tipo],g=s.modelo();g.scale.setScalar(s.escala*(opts.escalaMul||1));
+ const s=SPECIES[tipo];
+ _escamasAtual=!!s.escamas;
+ const g=s.modelo();_escamasAtual=false;g.scale.setScalar(s.escala*(opts.escalaMul||1));
  const y=s.voa?groundY(x,z)+rand(7,13):groundY(x,z);
  g.position.set(x,y,z);scene.add(g);
  // barra de vida
@@ -727,8 +783,8 @@ function placeStructure(id){
  const dir=new THREE.Vector3(Math.sin(camYaw),0,Math.cos(camYaw));
  const x=P.pos.x+dir.x*4,z=P.pos.z+dir.z*4,y=groundY(x,z);
  const g=new THREE.Group();
- if(id==='fundacao'){g.add(box(5,0.5,5,0x8d6e63,0,0.25,0))}
- else if(id==='parede'){g.add(box(5,3.4,0.4,0xa1887f,0,1.7,0));colliders.push({x,z,r:1.6})}
+ if(id==='fundacao'){const f=new THREE.Mesh(geoBox(5,0.5,5),texMat('terra',0x8d6e63,3));f.position.y=0.25;g.add(f)}
+ else if(id==='parede'){const pd=new THREE.Mesh(geoBox(5,3.4,0.4),texMat('madeira',0xa1887f,2));pd.position.y=1.7;g.add(pd);colliders.push({x,z,r:1.6})}
  else if(id==='porta'){g.add(box(1.6,3,0.25,0x6d4c41,0,1.5,0));g.add(sph(0.12,0xffc107,0.55,1.5,0.25))}
  else if(id==='fogueira'){
   for(let i=0;i<6;i++){const a=i/6*6.28;g.add(sph(0.32,0x777777,Math.cos(a)*0.9,0.2,Math.sin(a)*0.9))}
