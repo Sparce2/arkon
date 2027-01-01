@@ -6,7 +6,7 @@ Jogo tipo Ark, **medieval, com dinossauros, magia e alienígenas**, feito para P
 
 Você acorda numa ilha com praia, floresta, montanha com ruína de castelo, vulcão e um cristal alienígena gigante caído do céu. Colete recursos, fabrique ferramentas, dome dinossauros e monte neles, colete cristais de poder, construa sua base e enfrente monstros, aliens e o Rei Esqueleto.
 
-> **Estado atual (v0.5):** protótipo **single-player** jogável do começo ao fim, com aventureiros NPC simulando outros jogadores. O modo online/MMORPG de verdade fica para depois, porque precisa de servidor — a estrutura do jogo já foi feita pensando nisso, sem bloquear o futuro online.
+> **Estado atual (v0.6):** protótipo **single-player** jogável do começo ao fim, com aventureiros NPC simulando outros jogadores. O modo online/MMORPG de verdade fica para depois, porque precisa de servidor — a estrutura do jogo já foi feita pensando nisso, sem bloquear o futuro online.
 
 ## Como jogar
 
@@ -50,6 +50,20 @@ Abrir o arquivo direto com dois cliques pode bloquear o carregamento dos scripts
 | C | Primeira / terceira pessoa |
 | Esc | Pausa (qualidade, FOV, limite de FPS, salvar) |
 | F3 | Desempenho: FPS, draw calls, qualidade, resolução |
+
+## Novidades da v0.6 — visual 3D modelado e relevo de verdade
+
+O Adão viu as fotos da v0.5 e pediu: nada de visual simples tipo Minecraft — **tudo modelado em 3D, com relevo, montanha, lugares altos e baixos**.
+
+- **Terreno com relevo de verdade** (heightmap contínuo, sem blocos): praia baixa do spawn, vales, morros, **montanha do castelo** com platô no topo, **pico nevado** bem alto, **vulcão com cratera**, lago em depressão e encostas suaves. Cor do chão por altura, inclinação e bioma: areia na praia, grama nos vales, pedra nas encostas íngremes, neve nos picos, encosta escura no vulcão.
+- **Andar no relevo**: jogador, criaturas, NPCs, estruturas e árvores acompanham a altura do terreno; encosta muito íngreme não sobe andando — você desliza pela lateral e procura caminho (ou escala/pula). Minimapa agora mostra o relevo sombreado, com água, neve e vulcão.
+- **Bichos modelados, sem caixa**: corpo arredondado com peito, garupa e barriga clara, pescoço, focinho afunilando com nariz, olhos dos dois lados, mandíbula com presas nos carnívoros, cauda afunilando em segmentos, pernas com coxa/canela/pata. Detalhes por espécie: folho e chifres do triceratops, placas do estegossauro, clava do anquilossauro, casco em domo da tartaruga, crina do cavalo, asas com membrana e dedos nos voadores e no dragão.
+- **Personagem e NPCs modelados**: tronco afunilando, ombros, cabeça redonda com nariz/orelhas, braços e pernas com articulação, mãos e pés. Continua nascendo sem roupa (+18, censura opcional) e a roupa/armadura veste por cima.
+- **Natureza modelada**: árvores com tronco afunilando, galhos e copa de esferas; **palmeiras com coco na praia**; pinheiros no alto da montanha; pedras irregulares deformadas; arbustos em esferas; cristais facetados brilhando com lascas na base; castelo com torres cilíndricas, telhado cônico, ameias, portão em arco e janelas acesas.
+- **Luz e materiais**: materiais com sombreamento facetado e brilho suave, água translúcida brilhando, neblina de distância, céu em gradiente com sol/lua/estrelas e **sombras reais suaves na qualidade alta** (nas outras continua a sombra falsa, pra não pesar).
+- **Performance mantida**: instancing, LOD, resolução dinâmica e geometrias compartilhadas da v0.3 continuam; qualidade baixa segue jogável.
+- Save antigo continua valendo; doma, montaria e poderes sem mudança. Contagem das listas segue **105 de 250** (a v0.6 foi visual/relevo, sem item novo de conteúdo).
+- As texturas do pack do Adão ainda vêm depois: a pasta `game/assets/texturas/` continua funcionando por cima deste visual.
 
 ## Novidades da v0.5 — início sem roupa (+18) e roupa de palha
 
