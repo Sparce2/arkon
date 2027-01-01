@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<title>T-Rex do Adão — código de referência</title></head><body>
+<h1>T-Rex procedural — código de referência</h1>
+<p>O Adão colou um código HTML/Three.js de um T-Rex procedural e pediu:
+"Pega a parte do código do t rex e coloca no jogo e me manda a foto do t rex".
+O modelo foi <b>incorporado ao Arkon na v0.7</b> (função <code>modeloTrex()</code>
+em <code>game/js/game.js</code>), adaptado ao sistema de criaturas e animações
+do jogo: torso/peito/barriga/quadril em elipsoides, pescoço, cabeça com focinho,
+mandíbula que abre no rugido/mordida, olhos com pupila, dentes em cones, cauda
+em 7 segmentos afunilando, bracinhos de dois dedos, pernas com coxa/canela/pé
+de 3 dedos com garras e espinhos nas costas. Só o modelo entrou — o cenário do
+HTML original não foi usado.</p>
+<p>Abaixo está o código do modelo já adaptado, como referência. (Se quiser guardar
+também o HTML original colado, é só colar ele aqui substituindo este arquivo.)</p>
+<pre>/* T-Rex modelado a partir do codigo que o Adao mandou (referencia em
+   modelos/t-rex-codigo.html), adaptado ao sistema de criaturas/animacoes:
+   torso/peito/barriga/quadril em elipsoides, pescoco, cabeca com focinho,
+   mandibula, olhos com pupila, dentes em cones, cauda em 7 segmentos
+   afunilando, bracinhos de dois dedos, pernas com coxa/canela/pe de 3 dedos
+   com garras e espinhos nas costas. Geometrias/materiais compartilhados. */
+function modeloTrex(){
+ const g=new THREE.Group();
+ const matCorpo=texMat(&#x27;escamas&#x27;,0x5d6e46,2,true);
+ const matCor2=texMat(&#x27;escamas&#x27;,0x46543a,2,true);
+ const matClaro=mat(0xd8c9a3);
+ // quadril, torso inclinado pra frente, peito e barriga clara
+ const quadril=elip(0.78,0.82,1.05,0,0,2.18,-0.35,matCorpo);g.add(quadril);
+ const torso=new THREE.Group();torso.position.set(0,2.42,0.25);torso.rotation.x=0.42;g.add(torso);
+ torso.add(elip(0.72,0.78,1.15,0,0,0.1,0.35,matCorpo));            // torso
+ torso.add(elip(0.66,0.7,0.72,0,0,0.28,1.05,matCorpo));            // peito
+ torso.add(elip(0.56,0.6,0.95,0,0,-0.42,0.62,matClaro));           // barriga
+ const listra=elip(0.2,0.24,1.35,0,0,0.72,0.3,matCor2);torso.add(listra); // listra dorsal
+ // manchas nas laterais do torso
+ const Rm=_rng(0x7e57);
+ for(let i=0;i&lt;6;i++){const sd=i%2?1:-1;
+  const m=elipLow(0.06,0.2+Rm()*0.22,0.3+Rm()*0.4,0,sd*0.7,(Rm()-0.3)*0.7,Rm()*1.3-0.2,matCor2);
+  torso.add(m)}
+ // espinhos nas costas, do pescoco ate a cauda
+ for(let i=0;i&lt;7;i++){
+  const e=cone(0.13,0.52-i*0.03,0x3c4a30,0,3.28-i*0.17,1.15-i*0.52);
+  e.rotation.x=-0.45;g.add(e);
+ }
+ // pescoco grosso ligando peito e cabeca
+ const pescoco=cyl(0.42,0.62,1.25,0,0,3.02,1.55,matCorpo);
+ pescoco.rotation.x=1.02;g.add(pescoco);
+ g.add(elip(0.44,0.4,0.55,0,0,2.78,1.28,matClaro));                // garganta clara
+ // cabeca grande com focinho, sobrancelha, olhos com pupila e dentes
+ const head=new THREE.Group();head.position.set(0,3.32,2.18);
+ head.add(elip(0.52,0.55,0.78,0,0,0.08,-0.18,matCorpo));           // cranio
+ const focinho=cyl(0.3,0.5,1.35,0,0,-0.08,0.62,matCor2);
+ focinho.rotation.x=Math.PI/2-0.06;focinho.scale.x=0.82;head.add(focinho);
+ head.add(elip(0.3,0.24,0.34,0,0,-0.02,1.28,matCor2));            // ponta do focinho
+ for(const sd of[-1,1]){
+  head.add(elipLow(0.07,0.05,0.1,0x2b2b2b,0.17*sd,0.16,1.34));    // narina
+  const sobr=elip(0.2,0.13,0.34,0,0.4*sd,0.42,0.22,matCor2);      // sobrancelha ossea
+  sobr.rotation.z=-0.25*sd;head.add(sobr);
+ }
+ const olhos=new THREE.Group();
+ for(const sd of[-1,1]){
+  olhos.add(elip(0.13,0.14,0.13,0xd8a028,0.46*sd,0.24,0.3));      // iris ambar
+  olhos.add(elipLow(0.055,0.1,0.055,0x101010,0.55*sd,0.24,0.36)); // pupila
+  const brilho=elipLow(0.03,0.03,0.03,0xffffff,0.56*sd,0.32,0.42);
+  brilho.material=basicMat(0xffffff);olhos.add(brilho);
+ }
+ head.add(olhos);
+ // dentes superiores em cones, dos dois lados
+ for(let i=0;i&lt;8;i++)for(const sd of[-1,1]){
+  const d=cone(0.05,0.3-(i&gt;5?0.1:0),0xf5eeda,0.3*sd,-0.42,1.32-i*0.21);
+  d.rotation.x=Math.PI;head.add(d);
+ }
+ // mandibula com dentes pra cima (abre no rugido/mordida)
+ const jaw=new THREE.Group();jaw.position.set(0,-0.38,-0.3);
+ jaw.add(elip(0.36,0.2,0.95,0,0,-0.1,0.72,matCor2));
+ jaw.add(elip(0.28,0.13,0.7,0,0,0.02,0.78,mat(0x9e4a3a)));         // lingua/boca
+ for(let i=0;i&lt;7;i++)for(const sd of[-1,1])
+  jaw.add(cone(0.042,0.22,0xf5eeda,0.26*sd,0.08,1.42-i*0.2));
+ head.add(jaw);g.add(head);
+ // bracinhos curtos de dois dedos, pendurados no peito
+ const arms=[];
+ for(const sd of[-1,1]){
+  const arm=new THREE.Group();arm.position.set(0.58*sd,2.62,1.18);
+  arm.add(membro(0.14,0.1,0.42,0,matCor2));                        // braco
+  const ante=membro(0.09,0.065,0.36,0,matCor2);
+  ante.position.set(0,-0.42,0.1);ante.rotation.x=-0.7;arm.add(ante);
+  for(const dd of[-1,1]){                                          // dois dedos com garra
+   const dedo=cone(0.045,0.24,0x3a352c,0.07*dd,-0.68,0.34);
+   dedo.rotation.x=2.4;arm.add(dedo);
+  }
+  arm.rotation.x=-0.35;g.add(arm);arms.push(arm);
+ }
+ // pernas fortes: coxa, canela e pe de 3 dedos com garras (pivo no quadril)
+ const legs=[];
+ for(const sd of[-1,1]){
+  const leg=new THREE.Group();leg.position.set(0.56*sd,2.05,-0.3);
+  leg.add(membro(0.42,0.26,1.05,0,matCorpo));                      // coxa
+  const canela=membro(0.24,0.15,0.95,0,matCor2);
+  canela.position.set(0,-1.05,0.06);leg.add(canela);
+  leg.add(elip(0.24,0.14,0.42,0,0,-2.0,0.18,matCor2));            // pe
+  for(const dd of[-1,0,1]){                                        // 3 dedos com garra
+   const dedo=cyl(0.07,0.1,0.44,0,0.2*dd,-2.04,0.52,matCor2);
+   dedo.rotation.x=Math.PI/2;dedo.rotation.y=0.4*dd;leg.add(dedo);
+   const garra=cone(0.06,0.3,0x3a352c,0.32*dd,-2.06,0.82);
+   garra.rotation.x=1.85;garra.rotation.y=0.4*dd;leg.add(garra);
+  }
+  g.add(leg);legs.push(leg);
+ }
+ // cauda em 7 segmentos afunilando, equilibrando o corpo
+ const tail=new THREE.Group();tail.position.set(0,2.3,-1.15);
+ let tz=0,ty=0,tr=0.52;
+ for(let i=0;i&lt;7;i++){
+  const segLen=0.78-i*0.055;
+  const seg=cyl(tr*0.72,tr,segLen,0,0,ty,tz-segLen/2,i%2?matCor2:matCorpo);
+  seg.rotation.x=Math.PI/2+(i&lt;2?0.16:-0.05);
+  tail.add(seg);
+  if(i&lt;4){const e=cone(0.1,0.34,0x3c4a30,0,ty+tr+0.08,tz-segLen/2);
+   e.rotation.x=-0.5;tail.add(e)}
+  tz-=segLen*0.95;ty+=i&lt;2?-0.1:0.045;tr*=0.76;
+ }
+ g.add(tail);
+ g.userData.legs=legs;g.userData.arms=arms;g.userData.head=head;
+ g.userData.tail=tail;g.userData.jaw=jaw;g.userData.eyes=olhos;
+ g.userData.torso=torso;g.userData.headY=3.32;g.userData.headZ=2.18;
+ return g;
+}</pre>
+</body></html>

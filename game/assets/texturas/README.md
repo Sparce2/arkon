@@ -1,7 +1,7 @@
 # Texturas do Arkon (opcional)
 
 Coloque aqui as texturas baixadas que você quiser usar no jogo.
-**Se o arquivo existir, o jogo usa a textura. Se não existir, fica a cor atual** — nada quebra.
+**Se o arquivo existir, o jogo usa a sua textura (ela tem prioridade). Se não existir, o jogo usa uma textura procedural gerada por código** — nada quebra e nada fica cor chapada.
 
 ## Nomes esperados (um arquivo por nome)
 

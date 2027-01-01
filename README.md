@@ -6,7 +6,7 @@ Jogo tipo Ark, **medieval, com dinossauros, magia e alienígenas**, feito para P
 
 Você acorda numa ilha com praia, floresta, montanha com ruína de castelo, vulcão e um cristal alienígena gigante caído do céu. Colete recursos, fabrique ferramentas, dome dinossauros e monte neles, colete cristais de poder, construa sua base e enfrente monstros, aliens e o Rei Esqueleto.
 
-> **Estado atual (v0.6):** protótipo **single-player** jogável do começo ao fim, com aventureiros NPC simulando outros jogadores. O modo online/MMORPG de verdade fica para depois, porque precisa de servidor — a estrutura do jogo já foi feita pensando nisso, sem bloquear o futuro online.
+> **Estado atual (v0.7):** protótipo **single-player** jogável do começo ao fim, com aventureiros NPC simulando outros jogadores. O modo online/MMORPG de verdade fica para depois, porque precisa de servidor — a estrutura do jogo já foi feita pensando nisso, sem bloquear o futuro online.
 
 ## Como jogar
 
@@ -50,6 +50,20 @@ Abrir o arquivo direto com dois cliques pode bloquear o carregamento dos scripts
 | C | Primeira / terceira pessoa |
 | Esc | Pausa (qualidade, FOV, limite de FPS, salvar) |
 | F3 | Desempenho: FPS, draw calls, qualidade, resolução |
+
+## Novidades da v0.7 — salto visual: texturas, detalhes e luz
+
+O Adão achou a v0.6 ainda feia/simples e pediu pra melhorar mais o visual por aqui mesmo, enquanto ele não volta pro PC pra modelar no Blender e mandar o pack de texturas.
+
+- **Texturas procedurais geradas por código** (canvas, sem arquivo): grama com manchinhas e fiozinhos, terra, areia, pedra com rachadura, casca de árvore listrada, folha, **pedra do castelo com blocos e junta**, escamas nos dinossauros, água, metal com veio e cristal facetado. Nada de cor chapada. Se o Adão colocar arquivo em `game/assets/texturas/`, **o arquivo dele tem prioridade** e substitui a procedural.
+- **Terreno mais rico**: manchas grandes de bioma misturadas (capim seco, mata escura) sem faixa dura, areia molhada na beira da água e um **caminho de terra da praia até o castelo**.
+- **Detalhes no chão** (instanciados, poucos draw calls): **grama 3D balançando no vento** perto do jogador (qualidade média/alta; na baixa desliga pra ficar leve), flores coloridas, cogumelos, pedrinhas, troncos caídos, arbustos com tom de verde variado e **espuma branca onde a água encontra a areia**.
+- **T-Rex novo, do código que o Adão mandou**: modelo procedural dele incorporado e adaptado às animações do jogo — torso/peito/barriga/quadril em elipsoides, cabeça com focinho, mandíbula que abre, olhos com pupila, dentes em cones, cauda em 7 segmentos, bracinhos de dois dedos, pés de 3 dedos com garras e espinhos nas costas. Referência em `modelos/t-rex-codigo.html`.
+- **Criaturas com padrão**: escamas texturizadas, listra nas costas, manchas nas laterais, garras nos carnívoros, brilho no olho e cada indivíduo com tamanho levemente diferente. NPCs com cabelo de cores variadas (alguns compridos) e bochecha.
+- **Luz e atmosfera**: sol que fica **laranja no pôr do sol**, luz do céu e nuvens que mudam de cor com a hora, noite azulada sem ficar preta, água com mais brilho do sol, nuvens mais fofas e **pássaros voando ao longe**. Cor da imagem menos lavada (tone mapping ACES com exposição ajustada).
+- **Performance mantida**: instancing, LOD e resolução dinâmica continuam; qualidade baixa sem grama 3D nem sombra real.
+- Save antigo continua valendo; doma, montaria, poderes, +18 e censura sem mudança. Contagem das listas segue **105 de 250** (a v0.7 foi visual, sem item novo de conteúdo).
+- Limite honesto: ainda é low-poly modelado por código. Os modelos do Blender do Adão (pasta `modelos/`) e o pack de texturas dele elevam o visual mais um nível quando chegarem.
 
 ## Novidades da v0.6 — visual 3D modelado e relevo de verdade
 
