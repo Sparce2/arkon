@@ -1,5 +1,5 @@
 {
- "descricao": "Listas de 50 itens por categoria passadas pelo Adão em 2026-12-31. 'no_jogo' marca o que já entrou (v0.1 a v0.4); o resto entra nas próximas atualizações, um lote por vez. A lista de 50 animações (2027-01-01) fica em data/animacoes.json. Online/MMORPG fica para depois, por decisão do Adão.",
+ "descricao": "Listas de 50 itens por categoria passadas pelo Adão em 2026-12-31. 'no_jogo' marca o que já entrou (v0.1 a v0.5); o resto entra nas próximas atualizações, um lote por vez. A lista de 50 animações (2027-01-01) fica em data/animacoes.json. Online/MMORPG fica para depois, por decisão do Adão.",
  "categorias": {
   "performance_grafico": [
    {
@@ -901,7 +901,7 @@
    {
     "n": 29,
     "nome": "Armadura palha",
-    "no_jogo": false
+    "no_jogo": true
    },
    {
     "n": 30,

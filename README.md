@@ -2,9 +2,11 @@
 
 Jogo tipo Ark, **medieval, com dinossauros, magia e alienígenas**, feito para PC (Windows, `.exe`).
 
+> 🔞 **Jogo para maiores de 18 anos.** Contém nudez simples: o personagem acorda **sem nenhuma vestimenta** na praia, estilo Ark, com corpo nu adulto low-poly. Dá pra fabricar roupa/armadura e se vestir, e quem preferir pode ligar a **censura** nas configurações (cobre com folha/pano). O menu inicial pede confirmação de idade.
+
 Você acorda numa ilha com praia, floresta, montanha com ruína de castelo, vulcão e um cristal alienígena gigante caído do céu. Colete recursos, fabrique ferramentas, dome dinossauros e monte neles, colete cristais de poder, construa sua base e enfrente monstros, aliens e o Rei Esqueleto.
 
-> **Estado atual (v0.4):** protótipo **single-player** jogável do começo ao fim, com aventureiros NPC simulando outros jogadores. O modo online/MMORPG de verdade fica para depois, porque precisa de servidor — a estrutura do jogo já foi feita pensando nisso, sem bloquear o futuro online.
+> **Estado atual (v0.5):** protótipo **single-player** jogável do começo ao fim, com aventureiros NPC simulando outros jogadores. O modo online/MMORPG de verdade fica para depois, porque precisa de servidor — a estrutura do jogo já foi feita pensando nisso, sem bloquear o futuro online.
 
 ## Como jogar
 
@@ -48,6 +50,16 @@ Abrir o arquivo direto com dois cliques pode bloquear o carregamento dos scripts
 | C | Primeira / terceira pessoa |
 | Esc | Pausa (qualidade, FOV, limite de FPS, salvar) |
 | F3 | Desempenho: FPS, draw calls, qualidade, resolução |
+
+## Novidades da v0.5 — início sem roupa (+18) e roupa de palha
+
+- **Nasce sem vestimenta, estilo Ark**: corpo nu adulto simples (low-poly, partes íntimas sem detalhe pornográfico), sem chapéu nem roupa inicial. NPCs continuam vestidos.
+- **Vestir e tirar de verdade**: roupa/armadura equipada cobre o corpo (peitoral, calça, mangas e capacete no ferro); clique nela no inventário pra vestir ou tirar — tirando, volta ao corpo nu. A defesa vale só com a peça vestida. Fabricar já veste automaticamente.
+- **Roupa de Palha** nova (8 fibras, -10% de dano): primeira roupa rápida, item 29 da lista de itens/armaduras do Adão.
+- **Aviso +18** no menu inicial (selo, texto e confirmação "Tenho 18 anos ou mais") e neste README.
+- **Censura opcional** nas configurações do menu e da pausa (padrão: desligada): ligada, cobre a frente com folha e atrás com pano quando estiver sem roupa — útil pra gravar/compartilhar.
+- Save antigo continua valendo (veste a melhor armadura que já tinha); save novo guarda o que estava vestindo.
+- Contagem honesta das listas: **105 de 250** itens marcados em `data/listas.json` (74 de conteúdo + 31 de técnica).
 
 ## Novidades da v0.4 — animação viva
 
@@ -129,4 +141,4 @@ docs/          workflow do GitHub Actions pronto para copiar
 
 - **Online ainda não**: é single-player com NPCs; MMORPG de verdade precisa de servidor e vem depois.
 - Modelos low-poly feitos por código (caixas e primitivas), sem assets externos — leve para rodar bem em PC comum.
-- Nem todos os 250 itens das listas entraram ainda (104 marcados, contando técnica); o resto entra em lotes. Das 50 animações, 44 estão feitas e 6 parciais (ver `data/animacoes.json`).
+- Nem todos os 250 itens das listas entraram ainda (105 marcados, contando técnica); o resto entra em lotes. Das 50 animações, 44 estão feitas e 6 parciais (ver `data/animacoes.json`).

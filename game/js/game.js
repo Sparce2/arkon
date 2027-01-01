@@ -1,5 +1,5 @@
 'use strict';
-/* ARKON v0.4 — protótipo single-player (online depois). Animação viva: jogador, combate, dinos e monstros.
+/* ARKON v0.5 — jogo +18 (nudez simples estilo Ark, censura opcional). Protótipo single-player (online depois).
    Ilha medieval com dinossauros, magia e alienígenas. Three.js, modelos low-poly por código. */
 const $=id=>document.getElementById(id);
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -22,7 +22,7 @@ const ITEMS={
  flecha:['➶','Flecha'],flecha_fogo:['🔥','Flecha Fogo'],flecha_tranq:['💤','Flecha Tranq.'],
  pocao_vida:['🧪','Poção Vida'],comida:['🍗','Comida Assada'],sela:['🐎','Sela'],
  fundacao:['⬛','Fundação'],parede:['🧱','Parede'],porta:['🚪','Porta'],fogueira:['🔥','Fogueira'],bau:['📦','Baú'],flecha_veneno:['☠','Flecha Veneno'],racao:['🥩','Ração de Doma'],
- armadura_couro:['🥋','Armadura de Couro'],armadura_ferro:['⛓','Armadura de Ferro'],
+ roupa_palha:['🌾','Roupa de Palha'],armadura_couro:['🥋','Armadura de Couro'],armadura_ferro:['⛓','Armadura de Ferro'],
  escudo_ferro:['🛡','Escudo de Ferro'],cristal_veneno:['🟣','Cristal Veneno'],cristal_terra:['🟠','Cristal Terra']};
 const ITEM_DESC={madeira:'Recurso de construção e fabricação',pedra:'Recurso de construção e fabricação',
  fibra:'Recurso para arco, sela e armadura',fruta:'Comida e isca de doma (U come)',carne:'Comida de carnívoro e ração',
@@ -31,12 +31,13 @@ const ITEM_DESC={madeira:'Recurso de construção e fabricação',pedra:'Recurso
  flecha_veneno:'Envenena o alvo aos poucos',pocao_vida:'U usa: cura 60 de vida',comida:'U come: fome cheia +15 vida',
  sela:'Necessária pra montar em bicho domado',fundacao:'Peça de base (H coloca)',parede:'Peça de base (H coloca)',
  porta:'Peça de base (H coloca)',fogueira:'Luz e calor na base (H coloca)',bau:'Guarda recursos (E perto dele)',
- racao:'Alimentar com ela doma muito mais rápido',armadura_couro:'Defesa: -25% de dano recebido',
+ racao:'Alimentar com ela doma muito mais rápido',roupa_palha:'Defesa: -10% de dano recebido. Clique pra vestir/tirar',
+ armadura_couro:'Defesa: -25% de dano recebido',
  armadura_ferro:'Defesa: -45% de dano recebido',escudo_ferro:'Defesa extra: -15% de dano recebido'};
 const ITEM_CAT={madeira:'recursos',pedra:'recursos',fibra:'recursos',couro:'recursos',metal:'recursos',osso:'recursos',
  fruta:'comida',carne:'comida',comida:'comida',pocao_vida:'comida',racao:'comida',
  flecha:'armas',flecha_fogo:'armas',flecha_tranq:'armas',flecha_veneno:'armas',
- armadura_couro:'armaduras',armadura_ferro:'armaduras',escudo_ferro:'armaduras',sela:'armaduras',
+ roupa_palha:'armaduras',armadura_couro:'armaduras',armadura_ferro:'armaduras',escudo_ferro:'armaduras',sela:'armaduras',
  fundacao:'base',parede:'base',porta:'base',fogueira:'base',bau:'base'};
 function itemCat(id){return id.startsWith('cristal_')?'cristais':(ITEM_CAT[id]||'recursos')}
 function itemDesc(id){return id.startsWith('cristal_')?'Cristal de poder: libera poderes de magia':(ITEM_DESC[id]||'')}
@@ -61,6 +62,7 @@ const RECIPES=[
  {id:'besta',nome:'Besta',custo:{madeira:6,metal:3,fibra:4},desc:'Tiro rápido e forte, usa flechas'},
  {id:'flecha_veneno',nome:'Flechas de Veneno x5',custo:{flecha:5,cristal_veneno:1},desc:'Envenena o alvo',qtd:5},
  {id:'racao',nome:'Ração de Doma',custo:{carne:2,fruta:2},desc:'Doma muito mais rápido ao alimentar'},
+ {id:'roupa_palha',nome:'Roupa de Palha',custo:{fibra:8},desc:'Primeira roupa: reduz dano em 10% e cobre o corpo'},
  {id:'armadura_couro',nome:'Armadura de Couro',custo:{couro:10,fibra:4},desc:'Reduz dano recebido em 25%'},
  {id:'armadura_ferro',nome:'Armadura de Ferro',custo:{metal:10,couro:4},desc:'Reduz dano recebido em 45%'},
  {id:'escudo_ferro',nome:'Escudo de Ferro',custo:{madeira:4,metal:5},desc:'Reduz mais 15% do dano'}];
@@ -100,12 +102,14 @@ const P={pos:null,velY:0,hp:120,maxhp:120,stam:100,fome:100,mana:60,maxmana:60,x
  armas:{machado:true},shieldT:0,atkT:0,hurtT:0,mounted:null,group:null,legs:[],arms:[],invisT:0,loboT:0,
  combo:0,comboT:0,atkAnimT:0,atkDur:0.32,atkKind:'',drawT:0,pendingShot:null,eatT:0,castT:0,ultT:0,
  landT:0,fallV:0,jumpPrep:0,airT:0,crouch:false,swim:false,climb:false,rollT:0,rollDir:null,
- dashT:0,dashDir:null,ghostT:0,bendT:0,dead:false,deathT:0,idleT:0,animT:0,prevY:0,blockT:0};
+ dashT:0,dashDir:null,ghostT:0,bendT:0,dead:false,deathT:0,idleT:0,animT:0,prevY:0,blockT:0,
+ vestimenta:null}; // null = sem roupa (nasce assim, estilo Ark); 'palha'|'couro'|'ferro'
 let creatures=[],nodes=[],projectiles=[],particles=[],structures=[],npcs=[],colliders=[];
 let boss=null,saveTimer=0,rain=null,rainT=70,raining=false,grassTufts=[],grassData=[],grassMesh=null;
 let skyDome=null,sunBall=null,moonBall=null,stars=null,clouds=[];
 let quality='media',dynRatio=1,fpsLimit=0,showFps=true,debugOn=false,frameNo=0,lastRender=0;
 let invFilter='todos',invSearch='';
+let censura=false; // padrao desligada (como o Adao pediu); ligar cobre com folha/pano
 let hitstopT=0,shakeT=0,shakeAmp=0,nightF=0,blocking=false;
 const ghosts=[];
 function sacudir(amp,dur){shakeAmp=Math.max(shakeAmp,amp);shakeT=Math.max(shakeT,dur)}
@@ -415,9 +419,10 @@ function humanoid(corpo,pele,extra){
   const arm=new THREE.Group();arm.position.set(0.5*s,1.66,0);
   arm.add(box(0.26,0.85,0.3,corpo,0,-0.4,0));g.add(arm);arms.push(arm);
  }
- if(extra)extra(g);
  g.userData.legs=legs;g.userData.arms=arms;g.userData.head=head;g.userData.eyes=eyes;
- g.userData.mouth=mouth;g.userData.torso=torso;return g;
+ g.userData.mouth=mouth;g.userData.torso=torso;
+ if(extra)extra(g);
+ return g;
 }
 let _escamasAtual=false;
 function quadruped(o){
@@ -653,9 +658,75 @@ function spawnNPCs(){
   npcs.push({nome:n,group:g,pos:g.position,yaw:rand(0,6.3),t:rand(0,4),animT:rand(0,9)});
  });
 }
+const VESTIMENTAS={palha:{item:'roupa_palha',nome:'Roupa de Palha',defesa:10,cor:0xc9a44c,cor2:0xa9822f},
+ couro:{item:'armadura_couro',nome:'Armadura de Couro',defesa:25,cor:0x7a4a26,cor2:0x5d3719},
+ ferro:{item:'armadura_ferro',nome:'Armadura de Ferro',defesa:45,cor:0x9fb4c0,cor2:0x607d8b}};
+function vestimentaAtual(){
+ if(P.vestimenta&&VESTIMENTAS[P.vestimenta]&&(P.inv[VESTIMENTAS[P.vestimenta].item]||0)>0)return P.vestimenta;
+ return null;
+}
+function equiparVestimenta(tipo){
+ P.vestimenta=(P.vestimenta===tipo)?null:tipo;
+ atualizarRoupaJogador();updateHUD();
+ toast(P.vestimenta?('Vestiu: '+VESTIMENTAS[P.vestimenta].nome):'Tirou a roupa/armadura.');
+}
+function atualizarRoupaJogador(){
+ const g=P.group;if(!g||!g.userData.roupa)return;
+ const tipo=vestimentaAtual(),r=g.userData.roupa;
+ r.grupo.visible=!!tipo;
+ if(tipo){
+  const v=VESTIMENTAS[tipo];
+  for(const m of r.pecas)m.material=mat(v.cor);
+  for(const m of r.pecas2)m.material=mat(v.cor2);
+  r.capacete.visible=tipo==='ferro';
+ }
+ // censura: folha/pano so aparece sem roupa e com a opcao ligada
+ if(g.userData.censura)g.userData.censura.visible=censura&&!tipo;
+ if(g.userData.intimas)g.userData.intimas.visible=!tipo;
+}
 function makePlayer(){
- const g=humanoid(0x1565c0,0xe0ac84,gg=>{
-  gg.add(box(0.8,0.16,0.8,0x8d6e63,0,2.32,0)); // chapéu
+ const pele=0xc98a5e,peleEscura=0xa96f45;
+ const g=humanoid(pele,pele,gg=>{
+  // nasce sem vestimenta, estilo Ark: corpo nu adulto simples (low-poly, sem detalhe pornografico)
+  gg.userData.torso.material=mat(pele);
+  for(const leg of gg.userData.legs)leg.children[0].material=mat(pele);
+  for(const arm of gg.userData.arms)arm.children[0].material=mat(pele);
+  // cabelo curto
+  gg.userData.head.add(box(0.56,0.16,0.56,0x241812,0,0.3,-0.02));
+  // peito/ombros simples
+  gg.add(box(0.78,0.22,0.44,pele,0,1.66,0));
+  // quadril nu
+  gg.add(box(0.62,0.34,0.4,pele,0,0.82,0));
+  const intimas=new THREE.Group();
+  // partes intimas masculinas simples: volume pequeno na frente do quadril
+  const membro=new THREE.Mesh(new THREE.CylinderGeometry(0.075,0.09,0.34,7),mat(peleEscura));
+  membro.position.set(0,0.66,0.27);membro.rotation.x=0.45;intimas.add(membro);
+  intimas.add(sph(0.1,peleEscura,-0.1,0.72,0.23));
+  intimas.add(sph(0.1,peleEscura,0.1,0.72,0.23));
+  // bumbum simples atras
+  intimas.add(sph(0.19,pele,-0.17,0.82,-0.2));
+  intimas.add(sph(0.19,pele,0.17,0.82,-0.2));
+  gg.add(intimas);gg.userData.intimas=intimas;
+  // censura opcional: folha na frente e pano atras
+  const cen=new THREE.Group();
+  const folha=cone(0.34,0.62,0x2e7d32,0,0.66,0.3);folha.rotation.x=Math.PI;folha.scale.z=0.35;cen.add(folha);
+  cen.add(box(0.56,0.42,0.08,0x6d4c41,0,0.8,-0.25));
+  cen.visible=false;gg.add(cen);gg.userData.censura=cen;
+  // roupa/armadura por cima (some quando tira)
+  const roupa=new THREE.Group(),pecas=[],pecas2=[];
+  const peitoral=box(0.82,1.02,0.5,0xc9a44c,0,1.26,0);roupa.add(peitoral);pecas.push(peitoral);
+  const cinto=box(0.7,0.2,0.46,0xa9822f,0,0.78,0);roupa.add(cinto);pecas2.push(cinto);
+  const saia=box(0.68,0.42,0.46,0xc9a44c,0,0.58,0);roupa.add(saia);pecas.push(saia);
+  for(const leg of gg.userData.legs){
+   const calca=box(0.36,0.86,0.4,0xa9822f,0,-0.4,0);leg.add(calca);pecas2.push(calca);
+  }
+  for(const arm of gg.userData.arms){
+   const manga=box(0.32,0.5,0.36,0xc9a44c,0,-0.22,0);arm.add(manga);pecas.push(manga);
+  }
+  const capacete=box(0.6,0.34,0.6,0x9fb4c0,0,0.24,0);capacete.visible=false;
+  gg.userData.head.add(capacete);
+  roupa.visible=false;gg.add(roupa);
+  gg.userData.roupa={grupo:roupa,pecas,pecas2,capacete};
  });
  g.rotation.order='YXZ';
  // arma visivel na mao direita (troca conforme a hotbar)
@@ -678,7 +749,7 @@ function makePlayer(){
    new THREE.MeshBasicMaterial({color:0x88aaff,transparent:true,opacity:0.2,depthWrite:false}));
  bolha.position.y=1.25;bolha.visible=false;g.add(bolha);g.userData.bolha=bolha;
  P.group=g;P.pos=g.position;P.pos.set(0,groundY(0,175),175);
- scene.add(g);
+ scene.add(g);atualizarRoupaJogador();
 }
 function updateWeaponVisual(){
  if(!P.group)return;
@@ -702,7 +773,9 @@ function craft(r){
  if(!temCusto(r.custo))return;
  pagaCusto(r.custo);
  if(WEAPONS.some(w=>w.id===r.id)){P.armas[r.id]=true;toast('Fabricou: '+r.nome)}
- else addItem(r.id,r.qtd||1),toast('Fabricou: '+r.nome);
+ else{addItem(r.id,r.qtd||1);toast('Fabricou: '+r.nome);
+  const vt=Object.keys(VESTIMENTAS).find(t=>VESTIMENTAS[t].item===r.id);
+  if(vt){P.vestimenta=vt;atualizarRoupaJogador();toast('Fabricou e vestiu: '+r.nome+' (clique nela no inventário pra tirar)')}}
  openPanel('inv');updateHUD();
 }
 function custoTxt(c){return Object.entries(c).map(([k,v])=>`${ITEMS[k]?ITEMS[k][1]:k} x${v}`).join(', ')}
@@ -735,17 +808,19 @@ function openPanel(kind){
    <h2>🎒 Inventário — ${P.nome} (${CLASSES[P.classe].nome}, nível ${P.nivel})</h2>
    <div class="invtop">
     <div class="equip">🛡 Defesa atual: <b>-${defesaAtual()}% de dano</b><br>
-     <small>${(P.inv.armadura_ferro||0)>0?'⛓ Armadura de Ferro':(P.inv.armadura_couro||0)>0?'🥋 Armadura de Couro':'Sem armadura'}${(P.inv.escudo_ferro||0)>0?' + 🛡 Escudo de Ferro':''}</small></div>
+     <small>${vestimentaAtual()?'👕 Vestindo: '+VESTIMENTAS[vestimentaAtual()].nome:'Sem roupa (clique numa roupa/armadura pra vestir)'}${(P.inv.escudo_ferro||0)>0?' + 🛡 Escudo de Ferro':''}</small></div>
     <input id="inv-search" type="search" placeholder="🔎 Buscar item ou receita..." value="${invSearch.replace(/"/g,'&quot;')}">
    </div>
    <div class="invfilters">${cats.map(([id,nome])=>
      `<button data-filter="${id}" class="${invFilter===id?'sel':''}">${nome}</button>`).join('')}</div>
    <div class="invgrid">${itens.length?itens.map(([k,v])=>{
      const usavel=['pocao_vida','comida','fruta'].includes(k);
-     return `<div class="inv ${usavel?'usavel':''}" ${usavel?`data-use="${k}"`:''}
-      title="${ITEMS[k][1]} — ${itemDesc(k)}${usavel?' (clique pra usar)':''}">
-      <div class="ic">${ITEMS[k][0]}</div>${ITEMS[k][1]}<br><b>x${v}</b>
-      <small>${itemDesc(k)}</small></div>`}).join('')
+     const vt=Object.keys(VESTIMENTAS).find(t=>VESTIMENTAS[t].item===k);
+     const vestida=vt&&vestimentaAtual()===vt;
+     return `<div class="inv ${usavel||vt?'usavel':''}" ${usavel?`data-use="${k}"`:''} ${vt?`data-vestir="${vt}"`:''}
+      title="${ITEMS[k][1]} — ${itemDesc(k)}${usavel?' (clique pra usar)':vt?(vestida?' (clique pra tirar)':' (clique pra vestir)'):''}">
+      <div class="ic">${ITEMS[k][0]}</div>${ITEMS[k][1]}${vestida?' ✅':''}<br><b>x${v}</b>
+      <small>${itemDesc(k)}${vt?(vestida?' · vestida (clique pra tirar)':' · clique pra vestir'):''}</small></div>`}).join('')
      :'<p>Nada aqui. Colete com E perto de árvore, pedra e arbusto, ou limpe a busca/filtro.</p>'}</div>
    <h3>⚔ Armas na hotbar <small>(clique pra equipar)</small></h3>
    <div class="invfilters">${armasTem.map(w=>
@@ -760,6 +835,7 @@ function openPanel(kind){
   p.querySelectorAll('[data-craft]').forEach(b=>b.onclick=()=>craft(RECIPES[+b.dataset.craft]));
   p.querySelectorAll('[data-filter]').forEach(b=>b.onclick=()=>{invFilter=b.dataset.filter;openPanel('inv')});
   p.querySelectorAll('[data-use]').forEach(el=>el.onclick=()=>useItem(el.dataset.use));
+  p.querySelectorAll('[data-vestir]').forEach(el=>el.onclick=()=>{equiparVestimenta(el.dataset.vestir);openPanel('inv')});
   p.querySelectorAll('[data-equip]').forEach(b=>b.onclick=()=>{weaponIdx=+b.dataset.equip;updateHUD();openPanel('inv')});
   const si=$('inv-search');
   si.oninput=()=>{invSearch=si.value;const pos=si.selectionStart;openPanel('inv');
@@ -798,8 +874,8 @@ function placeStructure(id){
 
 /* ---------- HUD ---------- */
 function defesaAtual(){
- let d=0;
- if((P.inv.armadura_ferro||0)>0)d+=45;else if((P.inv.armadura_couro||0)>0)d+=25;
+ let d=0;const vt=vestimentaAtual();
+ if(vt)d+=VESTIMENTAS[vt].defesa;
  if((P.inv.escudo_ferro||0)>0)d+=15;
  return Math.min(60,d);
 }
@@ -1420,7 +1496,7 @@ function animarCriatura(c,dt,dP,agora,dormindo){
 function hurtPlayer(dano,fonte,origem){
  if(P.dead)return;
  let defesa=0;
- if((P.inv.armadura_ferro||0)>0)defesa+=0.45;else if((P.inv.armadura_couro||0)>0)defesa+=0.25;
+ {const vt=vestimentaAtual();if(vt)defesa+=VESTIMENTAS[vt].defesa/100;}
  if((P.inv.escudo_ferro||0)>0)defesa+=0.15;
  dano*=1-Math.min(0.6,defesa);
  if(blocking&&(P.inv.escudo_ferro||0)>0&&P.stam>2){
@@ -1836,7 +1912,7 @@ function drawMinimap(){
 /* ---------- salvar / carregar ---------- */
 function saveGame(silencioso){
  const dados={nome:P.nome,classe:P.classe,nivel:P.nivel,xp:P.xp,hp:P.hp,maxhp:P.maxhp,
-  maxmana:P.maxmana,inv:P.inv,armas:P.armas,pos:[P.pos.x,P.pos.z],dia:day,dayT,
+  maxmana:P.maxmana,inv:P.inv,armas:P.armas,vestimenta:P.vestimenta,pos:[P.pos.x,P.pos.z],dia:day,dayT,
   estruturas:structures.map(s=>({id:s.id,x:s.pos.x,z:s.pos.z,rot:s.rot,guardado:s.guardado})),
   domados:creatures.filter(c=>c.domado).map(c=>({tipo:c.tipo,nome:c.nome,x:c.pos.x,z:c.pos.z,selado:!!c.selado}))};
  try{localStorage.setItem('arkon-save',JSON.stringify(dados));
@@ -1849,6 +1925,10 @@ function loadGame(){
   startGame(d.classe,d.nome,true);
   Object.assign(P,{nivel:d.nivel,xp:d.xp,hp:d.hp,maxhp:d.maxhp,maxmana:d.maxmana,
     inv:d.inv,armas:d.armas});
+  P.vestimenta=d.vestimenta!==undefined?d.vestimenta:
+   ((P.inv.armadura_ferro||0)>0?'ferro':(P.inv.armadura_couro||0)>0?'couro':
+    (P.inv.roupa_palha||0)>0?'palha':null);
+  atualizarRoupaJogador();
   P.pos.x=d.pos[0];P.pos.z=d.pos[1];P.pos.y=groundY(P.pos.x,P.pos.z);
   day=d.dia||1;dayT=d.dayT||0.35;
   for(const s of d.estruturas||[]){
@@ -1887,7 +1967,8 @@ function applyQuality(q){
 function saveSettings(){
  try{localStorage.setItem('arkon-settings',JSON.stringify({
   quality,fov:$('fov').value,fpsLimit,showFps,
-  vignette:$('vignette-on')?$('vignette-on').checked:true}))}catch(e){}
+  vignette:$('vignette-on')?$('vignette-on').checked:true,censura,
+  adulto:$('adulto-confirm')?$('adulto-confirm').checked:false}))}catch(e){}
 }
 function loadSettings(){
  try{const d=JSON.parse(localStorage.getItem('arkon-settings'));if(!d)return;
@@ -1899,6 +1980,10 @@ function loadSettings(){
   showFps=d.showFps!==false;
   if($('showfps'))$('showfps').checked=showFps;
   if($('vignette-on'))$('vignette-on').checked=d.vignette!==false;
+  censura=!!d.censura;
+  if($('censura-on'))$('censura-on').checked=censura;
+  if($('censura-on2'))$('censura-on2').checked=censura;
+  if($('adulto-confirm'))$('adulto-confirm').checked=!!d.adulto;
  }catch(e){}
 }
 function startGame(classe,nome,continuando){
@@ -1909,6 +1994,7 @@ function startGame(classe,nome,continuando){
   P.maxhp=c.hp;P.hp=c.hp;P.maxmana=c.mana;P.mana=c.mana;P.nivel=1;P.xp=0;
   P.inv={madeira:0,pedra:0,fibra:0,fruta:6,carne:0,couro:0,metal:0,flecha:12,flecha_tranq:4};
   P.armas={machado:true,picareta:true};
+  P.vestimenta=null; // acorda sem nenhuma vestimenta, estilo Ark
   if(classe==='arqueiro')P.armas.arco=true;
   if(classe==='mago'||classe==='necromante')P.armas.cajado=true;
   if(classe==='guerreiro')P.armas.espada=true;
@@ -1920,9 +2006,9 @@ function startGame(classe,nome,continuando){
  P.dead=false;P.deathT=0;P.deathY=undefined;P.rollT=0;P.dashT=0;P.drawT=0;P.pendingShot=null;
  if(P.group)P.group.rotation.set(0,0,0);
  camera.fov=+$('fov').value;camera.updateProjectionMatrix();
- $('fps').style.display=showFps?'':'none';applyQuality($('quality').value);
+ $('fps').style.display=showFps?'':'none';applyQuality($('quality').value);atualizarRoupaJogador();
  updateHUD();
- if(!continuando)toast('Bem-vindo a Arkon, '+P.nome+'! Colete recursos com E e abra o Tab pra fabricar.',5200);
+ if(!continuando)toast('Você acordou sem roupa na praia, '+P.nome+'! Colete fibra (E) e fabrique a Roupa de Palha no Tab, se quiser se vestir.',6200);
 }
 const CLASS_ICON={guerreiro:'⚔',arqueiro:'🏹',mago:'🔮',domador:'🐾',necromante:'💀'};
 function buildClassMenu(){
@@ -1933,8 +2019,25 @@ function buildClassMenu(){
  document.querySelectorAll('[data-cls]').forEach(b=>b.onclick=()=>{
   selClass=b.dataset.cls;buildClassMenu()});
 }
-$('btn-new').onclick=()=>startGame(selClass,$('namein').value.trim());
-$('btn-cont').onclick=()=>{if(!loadGame())toast('Nenhum mundo salvo ainda. Comece um novo jogo.')};
+function confirmaAdulto(){
+ if($('adulto-confirm')&&!$('adulto-confirm').checked){
+  toast('Arkon é para maiores de 18 anos (contém nudez). Confirme sua idade no menu pra jogar.',4200);
+  return false;
+ }
+ return true;
+}
+$('btn-new').onclick=()=>{if(confirmaAdulto())startGame(selClass,$('namein').value.trim())};
+$('btn-cont').onclick=()=>{if(!confirmaAdulto())return;
+ if(!loadGame())toast('Nenhum mundo salvo ainda. Comece um novo jogo.')};
+if($('adulto-confirm'))$('adulto-confirm').onchange=saveSettings;
+function ligaCensura(on){
+ censura=!!on;
+ if($('censura-on'))$('censura-on').checked=censura;
+ if($('censura-on2'))$('censura-on2').checked=censura;
+ atualizarRoupaJogador();saveSettings();
+}
+if($('censura-on'))$('censura-on').onchange=e=>ligaCensura(e.target.checked);
+if($('censura-on2'))$('censura-on2').onchange=e=>ligaCensura(e.target.checked);
 $('btn-help').onclick=()=>$('help').classList.remove('hidden');
 $('btn-help-close').onclick=()=>$('help').classList.add('hidden');
 $('fov').oninput=e=>{$('fovv').textContent=e.target.value+'°';$('fov2').value=e.target.value;saveSettings()};
@@ -2089,7 +2192,7 @@ function loop(now){
   if(debugOn){
    const info=renderer.info.render;
    const ativos=creatures.filter(c=>c.group.visible).length;
-   $('debug').innerHTML=`ARKON v0.4 · ${fps} FPS (limite ${fpsLimit||'sem'})<br>`+
+   $('debug').innerHTML=`ARKON v0.5 · ${fps} FPS (limite ${fpsLimit||'sem'})<br>`+
     `Qualidade ${quality} · resolução x${dynRatio.toFixed(2)}<br>`+
     `Draw calls ${info.calls} · triângulos ${Math.round(info.triangles/1000)}k<br>`+
     `Criaturas visíveis ${ativos}/${creatures.length} · partículas ${particles.length}<br>`+

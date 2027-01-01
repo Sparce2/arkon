@@ -41,10 +41,12 @@
 
 <div id="menu">
   <div class="menu-card">
-    <div class="version">v0.4 · animação viva</div>
+    <div class="version">v0.5</div> <span class="age18" title="Jogo para maiores de 18 anos">+18</span>
     <h1>ARKON</h1>
     <p class="sub">Ilha medieval de dinossauros, magia e alienígenas</p>
+    <p class="age-note">🔞 <b>Jogo para maiores de 18 anos.</b> Contém nudez: você acorda sem roupa na praia, estilo Ark. Fabrique roupa/armadura pra se vestir — ou ligue a censura nas configurações.</p>
     <div class="chips"><span>🦖 Dome e monte</span><span>🔮 Cristais de poder</span><span>👽 Alienígenas</span><span>🏰 Castelo e boss</span></div>
+    <label class="check adult-check"><input id="adulto-confirm" type="checkbox"> Tenho 18 anos ou mais</label>
     <label>Nome do personagem <input id="namein" value="Adão" maxlength="16"></label>
     <div class="classes" id="classes"></div>
     <button id="btn-new" class="big">▶ Novo jogo</button>
@@ -60,6 +62,7 @@
       </label>
       <label class="check"><input id="showfps" type="checkbox" checked> Mostrar FPS</label>
       <label class="check"><input id="vignette-on" type="checkbox" checked> Vinheta leve</label>
+      <label class="check"><input id="censura-on" type="checkbox"> Censura (cobre com folha/pano)</label>
     </div>
     <p class="note">Protótipo single-player com aventureiros NPC simulando outros jogadores. O MMORPG online de verdade precisa de servidor e vem nas próximas atualizações.</p>
   </div>
@@ -81,7 +84,8 @@
       <p><b>F</b> montar/desmontar bicho domado · <b>T</b> seguir/parado</p>
       <p><b>R</b> dash com rastro · <b>U</b> comer/beber · <b>Esc</b> pausa e salvar</p>
     </div>
-    <p>Colete madeira, pedra e fibra, fabrique ferramentas, derrube um raptor ou cavalo com flecha tranquilizante, alimente com carne/frutas para domar e monte nele. Cristais coloridos dão poderes. Cuidado com o T-Rex na floresta, os alienígenas perto do cristal caído e o Rei Esqueleto nas ruínas do castelo.</p>
+    <p>🔞 Jogo +18: você começa <b>sem roupa</b>. Colete fibra e fabrique a <b>Roupa de Palha</b> (Tab) pra se vestir; clique numa roupa/armadura no inventário pra vestir ou tirar. A <b>censura</b> nas configurações cobre o corpo com folha/pano.</p>
+      <p>Colete madeira, pedra e fibra, fabrique ferramentas, derrube um raptor ou cavalo com flecha tranquilizante, alimente com carne/frutas para domar e monte nele. Cristais coloridos dão poderes. Cuidado com o T-Rex na floresta, os alienígenas perto do cristal caído e o Rei Esqueleto nas ruínas do castelo.</p>
     <button id="btn-help-close" class="big">Voltar</button>
   </div>
 </div>
@@ -99,6 +103,7 @@
       <label>Limite de FPS
         <select id="fpslimit2"><option value="0">Sem limite</option><option value="60">60</option><option value="30">30</option></select>
       </label>
+      <label class="check"><input id="censura-on2" type="checkbox"> Censura (cobre com folha/pano)</label>
     </div>
     <p class="note">F3 mostra FPS, draw calls e qualidade em tempo real. A resolução se ajusta sozinha se o FPS cair.</p>
     <button id="btn-menu" class="big alt">Salvar e voltar ao menu</button>
