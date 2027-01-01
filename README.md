@@ -130,6 +130,17 @@ nada quebra. Detalhes e dicas de onde baixar estão no README da pasta.
 **Créditos das texturas:** nenhuma textura externa por enquanto (tudo cor por código).
 Quando o Adão mandar as dele, a fonte/licença entra aqui.
 
+## Modelos do Blender (você pode modelar)
+
+O Blender não "conecta" direto no GitHub, mas o fluxo é simples: modele no
+Blender, exporte em `.glb` (**File → Export → glTF 2.0**, formato GLB, com
+**Apply Transforms** e **+Y Up** ligados), suba o arquivo na pasta
+[`modelos/`](modelos/README.md) pelo site do GitHub (**Add file → Upload
+files**) e avise a Muse no chat para colocar no jogo. O `.blend` pode subir
+junto como backup, mas quem entra no jogo é o `.glb`. O passo a passo completo,
+com dicas de tamanho e peso do modelo, está no
+[README da pasta modelos](modelos/README.md).
+
 ## Como gerar o Arkon.exe
 
 O jogo roda dentro de um app desktop leve (Electron). O `.exe` é gerado pelo GitHub Actions:
@@ -145,6 +156,7 @@ Para rodar em modo de desenvolvimento: `npm install` e depois `npm start`. Para 
 
 ```
 game/          o jogo (HTML + CSS + JS + Three.js local)
+modelos/       modelos 3D do Blender (.glb) para entrar no jogo
 data/          listas de conteúdo (50 por categoria) e de animações (50)
 main.js        app desktop (Electron)
 package.json   configuração do app e do gerador de .exe
