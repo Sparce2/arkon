@@ -1,5 +1,5 @@
 'use strict';
-/* ARKON v0.7 — jogo +18 (nudez simples estilo Ark, censura opcional). Protótipo single-player (online depois).
+/* ARKON v0.9 — jogo +18 (nudez simples estilo Ark, censura opcional). Protótipo single-player (online depois).
    Ilha medieval com dinossauros, magia e alienígenas. Three.js, modelos low-poly por código. */
 const $=id=>document.getElementById(id);
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -210,7 +210,7 @@ function membro(r1,r2,comp,c,material){
    cor chapada. Se o Adao colocar um arquivo em game/assets/texturas/<nome>.png,
    o arquivo dele tem prioridade e substitui a procedural. No .exe o preload le
    o arquivo; no navegador tenta carregar pela URL. */
-const _texMats={},_texCache={},_procCanvas={};
+const _texMats={},_texCache={},_procCanvas={},_texUniforms={},_texImgs={};
 function _rng(seed){let a=seed>>>0;return()=>{a=(a*1664525+1013904223)>>>0;return a/4294967296}}
 function _pintar(nome){
  if(_procCanvas[nome])return _procCanvas[nome];
@@ -319,6 +319,12 @@ function _novaTex(img,repeat){
  tex.needsUpdate=true;
  return tex;
 }
+function _novaTexUniform(img){ // sampler proprio do shader: decode sRGB manual (vale no Three novo e no r149 do exe)
+ const tex=_novaTex(img,1);
+ if(THREE.NoColorSpace!==undefined)tex.colorSpace=THREE.NoColorSpace;
+ if(THREE.LinearEncoding!==undefined)tex.encoding=THREE.LinearEncoding;
+ return tex;
+}
 function texMat(nome,cor,repeat=1,manterCor=false){
  const m=new THREE.MeshPhongMaterial({color:cor,shininess:7,flatShading:true});
  const proc=_pintar(nome);
@@ -328,11 +334,13 @@ function texMat(nome,cor,repeat=1,manterCor=false){
  return m;
 }
 function aplicarTextura(nome,img){
+ _texImgs[nome]=img;
  for(const reg of _texMats[nome]||[]){
-  reg.m.map=_novaTex(img,reg.repeat);
+  reg.m.map=reg.semSRGB?_novaTexUniform(img):_novaTex(img,reg.repeat);
   if(!reg.manterCor)reg.m.color.setHex(0xffffff);
   reg.m.needsUpdate=true;
  }
+ for(const u of _texUniforms[nome]||[])u.value=_novaTexUniform(img); // ex.: areia/terra no shader do terreno
 }
 function carregarTextura(nome){
  if(_texCache[nome])return;_texCache[nome]=true;
@@ -343,13 +351,17 @@ function carregarTextura(nome){
   img.onerror=()=>{}; // sem arquivo: fica a procedural, sem erro na tela
   img.src=url;
  };
+ // prioridade: arquivo do Adao em assets/texturas/ > pack CC0 embutido (v0.8) > procedural
+ const embutida=window.ARKON_TEX_CC0&&window.ARKON_TEX_CC0[nome];
  try{
   if(window.arkonAssets&&window.arkonAssets.textura){
    const dataUrl=window.arkonAssets.textura(nome);
-   if(dataUrl)tentarUrl(dataUrl);
+   if(dataUrl){tentarUrl(dataUrl);return}
+   if(embutida)tentarUrl(embutida);
    return;
   }
  }catch(e){}
+ if(embutida)tentarUrl(embutida); // entra ja; se existir arquivo, ele substitui ao carregar
  tentarUrl('assets/texturas/'+nome+'.png');
 }
 function setInstance(mesh,i,x,y,z,ry,sx,sy,sz,rx=0,rz=0){
@@ -414,7 +426,7 @@ function buildWorld(){
  // terreno modelado: heightmap continuo, cor por altura, inclinacao e bioma
  const seg=168,size=WORLD_R*2+170;
  const geo=new THREE.PlaneGeometry(size,size,seg,seg);geo.rotateX(-Math.PI/2);
- const pos=geo.attributes.position,colors=[];
+ const pos=geo.attributes.position,colors=[],misturas=[];
  const cAreia=new THREE.Color(0xe8d49c),cGrama=new THREE.Color(0x63b455),
        cGramaEsc=new THREE.Color(0x3f7d40),cTerra=new THREE.Color(0x7d5a38),
        cPedra=new THREE.Color(0x8d877b),cPedraEsc=new THREE.Color(0x655f55),
@@ -449,16 +461,44 @@ function buildWorld(){
   const dl=Math.hypot(x-40,z-30);
   if(dl<34&&y<2.2)_c.lerp(cAreia,0.7);                     // margem do lago
   if(y>0.2&&y<1.15)_c.lerp(cAreiaMolhada,0.75);            // areia molhada na beira da agua
+  let mAreia=0,mTerra=0; // mistura de textura: areia na praia, terra no caminho
+  if(y<0.2)mAreia=1;else if(y<2.3)mAreia=clamp((2.3-y)/1.3,0,1);
+  if(dl<34&&y<2.2)mAreia=Math.max(mAreia,0.85);
+  if(y>7&&incl<0.55)mTerra=clamp((y-7)/9,0,0.5);
+  if(y>21)mTerra*=clamp(1-(y-21)/6,0,1); // neve por cima
+  if(incl>0.55)mTerra*=0.2; // encosta ingreme continua pedra
   if(y>1.2&&y<17&&incl<0.75){const dt=distTrilha(x,z);    // caminho de terra ate o castelo
-   if(dt<4.6)_c.lerp(cCaminho,clamp((4.6-dt)/2.6,0,1)*0.9)}
-  colors.push(_c.r,_c.g,_c.b);
+   if(dt<4.6){_c.lerp(cCaminho,clamp((4.6-dt)/2.6,0,1)*0.9);
+    mTerra=Math.max(mTerra,clamp((3.4-dt)/2.0,0,1)*0.85);mAreia*=0.25}}
+  colors.push(_c.r,_c.g,_c.b);misturas.push(mAreia,mTerra);
  }
  geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+ geo.setAttribute('aMistura',new THREE.Float32BufferAttribute(misturas,2));
  geo.computeVertexNormals();
  const terrenoMat=new THREE.MeshPhongMaterial({vertexColors:true,shininess:2,flatShading:true,
-  map:_novaTex(_pintar('grama'),170)});
- (_texMats.grama=_texMats.grama||[]).push({m:terrenoMat,repeat:170,manterCor:true});
+  map:_novaTexUniform(_pintar('grama'))});
+ (_texMats.grama=_texMats.grama||[]).push({m:terrenoMat,repeat:170,manterCor:true,semSRGB:true});
  carregarTextura('grama');
+ // areia.png/terra.png misturadas no mesmo terreno (procedural se o arquivo faltar)
+ terrenoMat.onBeforeCompile=sh=>{
+  sh.uniforms.mapAreia={value:_novaTexUniform(_texImgs.areia||_pintar('areia'))};
+  sh.uniforms.mapTerra={value:_novaTexUniform(_texImgs.terra||_pintar('terra'))};
+  (_texUniforms.areia=_texUniforms.areia||[]).push(sh.uniforms.mapAreia);
+  (_texUniforms.terra=_texUniforms.terra||[]).push(sh.uniforms.mapTerra);
+  sh.vertexShader='attribute vec2 aMistura;varying vec2 vMistura;varying vec2 vTexUv;\n'+sh.vertexShader
+   .replace('#include <begin_vertex>',
+    `#include <begin_vertex>\nvMistura=aMistura;vTexUv=(position.xz/${size.toFixed(1)}+0.5)*170.0;`);
+  sh.fragmentShader='uniform sampler2D mapAreia;uniform sampler2D mapTerra;varying vec2 vMistura;varying vec2 vTexUv;\n'
+   +'vec4 texLin(sampler2D t,vec2 uv){vec4 c=texture2D(t,uv);c.rgb=pow(c.rgb,vec3(2.2));return c;}\n'
+   +sh.fragmentShader.replace('#include <map_fragment>',
+   `#ifdef USE_MAP
+     vec4 sampledDiffuseColor=texLin(map,vTexUv);
+     sampledDiffuseColor=mix(sampledDiffuseColor,texLin(mapAreia,vTexUv),vMistura.x);
+     sampledDiffuseColor=mix(sampledDiffuseColor,texLin(mapTerra,vTexUv),vMistura.y);
+     diffuseColor*=sampledDiffuseColor*1.75; // textura real e mais escura que a procedural clara
+    #endif`);
+  carregarTextura('areia');carregarTextura('terra');
+ };
  const terreno=new THREE.Mesh(geo,terrenoMat);terreno.receiveShadow=true;
  scene.add(terreno);
  const aguaMat=new THREE.MeshPhongMaterial({color:0x1f7fc4,transparent:true,opacity:0.68,shininess:220,
@@ -611,7 +651,7 @@ function scatterNature(){
  const trunkMesh=mk(troncoGeo,texMat('madeira',0x6b4423,2),arvores);
  const branchMesh=mk(new THREE.CylinderGeometry(0.09,0.2,1.9,6),texMat('madeira',0x5d3a1f,2),
    arvores.flatMap(n=>[n,n]));
- const leafMesh=mk(copaGeo,texMat('folha',0x3d9142,3),arvores.flatMap(n=>[n,n,n,n]));
+ const leafMesh=mk(copaGeo,texMat('folha',0x3d9142,6),arvores.flatMap(n=>[n,n,n,n]));
  arvores.forEach((n,i)=>{
   const L=n.ls;
   n.inst={index:i,ry:n.ry,parts:[
@@ -626,7 +666,7 @@ function scatterNature(){
  });
  // pinheiro de montanha: tronco alto + 3 cones empilhados
  const pineTrunk=mk(new THREE.CylinderGeometry(0.2,0.42,2.6,8),texMat('madeira',0x4e342e,2),pinheiros);
- const pineLeaf=mk(new THREE.ConeGeometry(1,1,9),texMat('folha',0x2a7040,3),
+ const pineLeaf=mk(new THREE.ConeGeometry(1,1,9),texMat('folha',0x2a7040,5),
    pinheiros.flatMap(n=>[n,n,n]));
  pinheiros.forEach((n,i)=>{
   const L=n.ls;
@@ -639,7 +679,7 @@ function scatterNature(){
  });
  // palmeira: tronco curvado (inclinado) + folhas compridas caindo + cocos
  const palmTrunk=mk(new THREE.CylinderGeometry(0.2,0.38,4.6,8),texMat('madeira',0x8a6a44,2),palmeiras);
- const palmLeaf=mk(copaGeo,texMat('folha',0x43a047,2),
+ const palmLeaf=mk(copaGeo,texMat('folha',0x43a047,3),
    palmeiras.flatMap(n=>[n,n,n,n,n,n]));
  const cocoMesh=mk(new THREE.SphereGeometry(0.3,8,7),mat(0x6d4c2f),
    palmeiras.flatMap(n=>[n,n,n]));
@@ -674,10 +714,10 @@ function scatterNature(){
  pedras.forEach((n,i)=>{n.inst={index:i,ry:n.ry,parts:pedraParts(pedraMesh,i,n)};refreshNodeInstance(n,1)});
  metais.forEach((n,i)=>{n.inst={index:i,ry:n.ry,parts:pedraParts(metalMesh,i,n)};refreshNodeInstance(n,1)});
  // arbusto: 3 esferas juntas (com frutinhas vermelhas numa delas)
- const bushMesh=mk(copaGeo,texMat('folha',0xffffff,2,true),arbustos.flatMap(n=>[n,n,n]));
+ const bushMesh=mk(copaGeo,texMat('folha',0xffffff,4,true),arbustos.flatMap(n=>[n,n,n]));
  if(bushMesh){const bc=new THREE.Color(); // cada arbusto com seu tom de verde
   for(let i=0;i<arbustos.length*3;i++){
-   bc.setHSL(0.27+Math.random()*0.07,0.5,0.3+Math.random()*0.18);bushMesh.setColorAt(i,bc)}
+   bc.setHSL(0.27+Math.random()*0.07,0.45,0.45+Math.random()*0.2);bushMesh.setColorAt(i,bc)}
   if(bushMesh.instanceColor)bushMesh.instanceColor.needsUpdate=true}
  arbustos.forEach((n,i)=>{
   const L=n.ls;
@@ -695,9 +735,10 @@ function scatterNature(){
   const x=cx+rand(-26,26),z=cz+rand(-26,26),y=Math.max(groundY(x,z),0.8);
   // cristal facetado brilhando, com lascas menores na base
   const g=new THREE.Group();
-  const main=new THREE.Mesh(new THREE.OctahedronGeometry(rand(0.55,1.05)),
-    new THREE.MeshPhongMaterial({color:cor,emissive:cor,emissiveIntensity:0.38,
-     shininess:120,flatShading:true,transparent:true,opacity:0.94}));
+  const crysMat=texMat('cristal',cor,1,true); // cristal.png do pack substitui a procedural
+  crysMat.emissive=new THREE.Color(cor);crysMat.emissiveIntensity=0.38;
+  crysMat.shininess=120;crysMat.transparent=true;crysMat.opacity=0.94;
+  const main=new THREE.Mesh(new THREE.OctahedronGeometry(rand(0.55,1.05)),crysMat);
   main.scale.y=1.7;g.add(main);
   for(let j=0;j<3;j++){
    const lasca=new THREE.Mesh(new THREE.OctahedronGeometry(rand(0.22,0.42)),
@@ -713,7 +754,7 @@ function scatterNature(){
 }
 function buildCastle(){ // ruína medieval na montanha
  const cx=-120,cz=-110,cy=groundY(cx,cz),g=new THREE.Group();
- const stone=0x9a958a,stoneMat=texMat('castelo',stone,3);
+ const stone=0x9a958a,stoneMat=texMat('castelo',stone,4);
  for(const [x,z] of [[-14,-14],[14,-14],[-14,14],[14,14]]){
   const t=new THREE.Mesh(new THREE.CylinderGeometry(3.4,3.8,17,9),stoneMat);
   t.position.set(x,8.5,z);g.add(t);g.add(cone(4.2,5,0x5d4037,x,19.5,z));
@@ -1073,6 +1114,65 @@ function modeloTrex(){
  g.userData.torso=torso;g.userData.headY=3.32;g.userData.headZ=2.18;
  return g;
 }
+
+/* Giganotossauro: modelo .glb enviado pelo Adao (modelos/giganotosaurus.glb),
+   embutido em base64 em js/giganotosaurus.js para o .exe funcionar offline.
+   O arquivo e uma malha unica texturizada (15 mil vertices, texturas diffuse/
+   ORM/normal embutidas), SEM animacoes e sem ossos: a animacao e por codigo
+   (balanco do corpo, respiracao, rugido e avanco da mordida). Se algo falhar
+   ao carregar, cai para o modelo por codigo e o jogo nunca quebra. */
+let _gigaCache=null;
+function carregarGiganotosauro(){
+ if(_gigaCache)return _gigaCache;
+ const b64=window.GIGANOTOSAURUS_GLB_B64;
+ if(!b64)throw new Error('modelo embutido ausente');
+ const bin=atob(b64),buf=new ArrayBuffer(bin.length),u8=new Uint8Array(buf);
+ for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);
+ const dv=new DataView(buf);
+ if(dv.getUint32(0,true)!==0x46546C67)throw new Error('glb invalido');
+ const jlen=dv.getUint32(12,true);
+ const gltf=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,20,jlen)));
+ const boff=20+jlen+8; // inicio do chunk BIN
+ const acc=i=>{const a=gltf.accessors[i],bv=gltf.bufferViews[a.bufferView];
+   const comp={5126:Float32Array,5125:Uint32Array,5123:Uint16Array}[a.componentType];
+   const ncomp={SCALAR:1,VEC2:2,VEC3:3}[a.type];
+   return new comp(buf,boff+(bv.byteOffset||0)+(a.byteOffset||0),a.count*ncomp)};
+ const prim=gltf.meshes[0].primitives[0];
+ const geo=new THREE.BufferGeometry();
+ geo.setAttribute('position',new THREE.BufferAttribute(acc(prim.attributes.POSITION),3));
+ if(prim.attributes.NORMAL!==undefined)
+  geo.setAttribute('normal',new THREE.BufferAttribute(acc(prim.attributes.NORMAL),3));
+ if(prim.attributes.TEXCOORD_0!==undefined)
+  geo.setAttribute('uv',new THREE.BufferAttribute(acc(prim.attributes.TEXCOORD_0),2));
+ if(prim.indices!==undefined)geo.setIndex(new THREE.BufferAttribute(acc(prim.indices),1));
+ geo.computeBoundingBox();
+ const tex=i=>{const img=gltf.images[gltf.textures[i].source],bv=gltf.bufferViews[img.bufferView];
+   const blob=new Blob([new Uint8Array(buf,boff+(bv.byteOffset||0),bv.byteLength)],
+     {type:img.mimeType||'image/jpeg'});
+   const t=new THREE.TextureLoader().load(URL.createObjectURL(blob));
+   t.wrapS=t.wrapT=THREE.RepeatWrapping;return t};
+ const matGiga=new THREE.MeshStandardMaterial({map:tex(0),normalMap:tex(2),
+   roughnessMap:tex(1),roughness:1,metalness:0}); // metalness 0: sem envmap nao fica preto
+ if(matGiga.map.colorSpace!==undefined)matGiga.map.colorSpace=THREE.SRGBColorSpace;
+ else if(matGiga.map.encoding!==undefined)matGiga.map.encoding=THREE.sRGBEncoding;
+ _gigaCache={geo,mat:matGiga};
+ return _gigaCache;
+}
+function modeloGiganotosauro(){
+ try{
+  const {geo,mat:matGiga}=carregarGiganotosauro();
+  const g=new THREE.Group();
+  const corpo=new THREE.Group(); // animacao por codigo mexe aqui
+  const mesh=new THREE.Mesh(geo,matGiga);
+  mesh.castShadow=true;mesh.receiveShadow=true;
+  // modelo original: 1,90 de comprimento, 1,23 de altura, pes em y=-0,62, cabeca em +Z
+  mesh.scale.setScalar(3.0);mesh.position.y=0.62*3.0;
+  corpo.add(mesh);g.add(corpo);
+  g.userData.gigaBody=corpo;g.userData.legs=[];g.userData.headY=3.55;g.userData.headZ=2.6;
+  return g;
+ }catch(e){console.warn('Giganotossauro .glb falhou, usando modelo por codigo:',e);
+  return modeloTrex()}
+}
 const SPECIES={
  dodo:{nome:'Dodô',hp:35,vel:2.2,dano:0,xp:8,domavel:true,passivo:true,escala:0.55,
    modelo:()=>quadruped({cor:0x8d9db6,cor2:0x6b7c99,compr:1.0,altura:0.75,larg:0.8,bico:true}),
@@ -1092,6 +1192,9 @@ const SPECIES={
  trex:{escamas:true,nome:'T-Rex',hp:950,vel:6.4,dano:45,xp:300,escala:2.5,
    modelo:()=>modeloTrex(), // modelo do codigo que o Adao mandou, adaptado
    drops:{carne:20,couro:12,osso:4}},
+ giganotossauro:{nome:'Giganotossauro',hp:1450,vel:5.7,dano:58,xp:460,escala:2.85,barY:3.95,
+   modelo:()=>modeloGiganotosauro(), // .glb enviado pelo Adao, maior que o T-Rex
+   drops:{carne:26,couro:16,osso:6}},
  lobo:{nome:'Lobo',hp:90,vel:7.5,dano:13,xp:35,domavel:true,escala:0.8,
    modelo:()=>quadruped({cor:0x9e9e9e,cor2:0x757575,compr:1.7,altura:0.95,larg:0.75,orelhas:true,presas:true}),
    drops:{carne:3,couro:2},comida:'carne'},
@@ -1189,7 +1292,7 @@ function spawnCreature(tipo,x,z,opts={}){
  // barra de vida
  const bg=new THREE.Mesh(geoBox(1.6,0.2,0.02),basicMat(0x222222));
  const fg=new THREE.Mesh(geoBox(1.54,0.14,0.03),new THREE.MeshBasicMaterial({color:0x44dd55}));
- bg.position.y=2.9;fg.position.set(0,2.9,0.01);g.add(bg,fg);
+ const barY=s.barY||2.9;bg.position.y=barY;fg.position.set(0,barY,0.01);g.add(bg,fg);
  const sombra=new THREE.Mesh(spawnCreature._shadowGeo||
    (spawnCreature._shadowGeo=new THREE.CircleGeometry(1.15,18)),
    spawnCreature._shadowMat||(spawnCreature._shadowMat=
@@ -1225,6 +1328,7 @@ function spawnCreatures(){
  scatterSpawn('pteranodonte',5,[80,120],70);
  scatterSpawn('lobo',6,[-30,-60],70);
  spawnCreature('trex',40,-80);
+ spawnCreature('giganotossauro',62,-118); // predador gigante, longe da praia inicial
  scatterSpawn('goblin',7,[-100,-70],55);
  scatterSpawn('esqueleto',5,[-115,-95],45);
  scatterSpawn('zumbi',6,[20,-40],80);
@@ -1852,7 +1956,7 @@ function updateCreatures(dt){
   c.roarCd-=dt;
   const dormindo=c.sleepT>1;
   // rugido: T-Rex, dragao e boss ao perceber o jogador
-  if((c.tipo==='trex'||c.tipo==='dragao_fogo'||c.s.boss)&&!c.domado&&!c.desmaiado&&
+  if((c.tipo==='trex'||c.tipo==='giganotossauro'||c.tipo==='dragao_fogo'||c.s.boss)&&!c.domado&&!c.desmaiado&&
      c.roarCd<=0&&(c.aggro||dP<38)&&dP<70)rugir(c);
   if(c.freezeT>0){c.freezeT-=dt}
   else if(c.desmaiado){c.group.rotation.z=1.35;c.torpor-=dt*1.2;
@@ -2078,6 +2182,21 @@ function animarCriatura(c,dt,dP,agora,dormindo){
   const piscando=dormindo||((agora+c.animT*1.7)%3.9)<0.12;
   ud.eyes.scale.y=piscando?0.12:1;
  }
+ // giganotossauro (.glb sem ossos): balanco, respiracao, rugido e mordida por codigo
+ if(ud.gigaBody){
+  const gb=ud.gigaBody;
+  const passo=c.moving?Math.sin(t*1.35):0;
+  gb.rotation.z=passo*0.045;                       // balanca o corpo a cada passo
+  gb.rotation.y=c.moving?Math.sin(t*0.675)*0.05:Math.sin(agora*0.7+c.animT)*0.03;
+  gb.position.y=c.moving?Math.abs(Math.cos(t*1.35))*0.09:Math.sin(agora*1.8+c.animT)*0.02;
+  let pitchG=c.moving?Math.sin(t*1.35)*0.02:0;
+  if(c.roarT>0)pitchG=-0.32;                       // levanta a cabeca rugindo
+  if(c.biteT>0)pitchG+=Math.sin((0.45-c.biteT)/0.45*Math.PI)*0.3; // avanca pra morder
+  gb.rotation.x+=(pitchG-gb.rotation.x)*Math.min(1,dt*7);
+  gb.position.z=c.biteT>0?Math.sin((0.45-c.biteT)/0.45*Math.PI)*0.55:0;
+  const resp=1+Math.sin(agora*1.8+c.animT)*0.012;  // respiracao
+  gb.scale.set(resp,1,resp);
+ }
  // respirar parado / dormindo
  if(ud.torso){const r=1+Math.sin(agora*(dormindo?1.1:2.1)+c.animT)*(dormindo?0.045:0.025);
   ud.torso.scale.set(r,1,r)}
@@ -2114,11 +2233,11 @@ function animarCriatura(c,dt,dP,agora,dormindo){
   c.stepPh+=dt*c.s.vel*1.5;
   const sn=Math.sin(c.stepPh);
   if(c.stepSin<=0&&sn>0){
-   const pesado=['trex','golem','troll','triceratops','estegossauro','anquilossauro'].includes(c.tipo);
+   const pesado=['trex','giganotossauro','golem','troll','triceratops','estegossauro','anquilossauro'].includes(c.tipo);
    if(pesado&&dP<60){
     burst(new THREE.Vector3(c.pos.x,groundY(c.pos.x,c.pos.z)+0.3,c.pos.z),
-      c.tipo==='golem'?0x666666:0xcbb98a,c.tipo==='trex'?10:7,2.2);
-    if(dP<26&&(c.tipo==='trex'||c.tipo==='golem'||c.tipo==='troll'))sacudir(0.07,0.16);
+      c.tipo==='golem'?0x666666:0xcbb98a,(c.tipo==='trex'||c.tipo==='giganotossauro')?10:7,2.2);
+    if(dP<26&&(c.tipo==='trex'||c.tipo==='giganotossauro'||c.tipo==='golem'||c.tipo==='troll'))sacudir(0.07,0.16);
    }
   }
   c.stepSin=sn;
@@ -2875,7 +2994,7 @@ function loop(now){
   if(debugOn){
    const info=renderer.info.render;
    const ativos=creatures.filter(c=>c.group.visible).length;
-   $('debug').innerHTML=`ARKON v0.7 · ${fps} FPS (limite ${fpsLimit||'sem'})<br>`+
+   $('debug').innerHTML=`ARKON v0.9 · ${fps} FPS (limite ${fpsLimit||'sem'})<br>`+
     `Qualidade ${quality} · resolução x${dynRatio.toFixed(2)}<br>`+
     `Draw calls ${info.calls} · triângulos ${Math.round(info.triangles/1000)}k<br>`+
     `Criaturas visíveis ${ativos}/${creatures.length} · partículas ${particles.length}<br>`+

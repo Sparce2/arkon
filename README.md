@@ -6,7 +6,7 @@ Jogo tipo Ark, **medieval, com dinossauros, magia e alienígenas**, feito para P
 
 Você acorda numa ilha com praia, floresta, montanha com ruína de castelo, vulcão e um cristal alienígena gigante caído do céu. Colete recursos, fabrique ferramentas, dome dinossauros e monte neles, colete cristais de poder, construa sua base e enfrente monstros, aliens e o Rei Esqueleto.
 
-> **Estado atual (v0.7):** protótipo **single-player** jogável do começo ao fim, com aventureiros NPC simulando outros jogadores. O modo online/MMORPG de verdade fica para depois, porque precisa de servidor — a estrutura do jogo já foi feita pensando nisso, sem bloquear o futuro online.
+> **Estado atual (v0.9):** protótipo **single-player** jogável do começo ao fim, com aventureiros NPC simulando outros jogadores. O modo online/MMORPG de verdade fica para depois, porque precisa de servidor — a estrutura do jogo já foi feita pensando nisso, sem bloquear o futuro online.
 
 ## Como jogar
 
@@ -51,6 +51,34 @@ Abrir o arquivo direto com dois cliques pode bloquear o carregamento dos scripts
 | Esc | Pausa (qualidade, FOV, limite de FPS, salvar) |
 | F3 | Desempenho: FPS, draw calls, qualidade, resolução |
 
+## Novidades da v0.9 — Giganotossauro (modelo enviado pelo Adão) + texturas reais
+
+- **Giganotossauro novo na ilha**, item da lista de dinossauros do Adão: ele mandou o modelo `giganotosaurus.glb` e a gente colocou no jogo. É o **predador gigante** da ilha, maior que o T-Rex (1450 de vida, mordida de 58), mora longe da praia inicial, ruge ao perceber você, persegue e morde, e solta muita carne, couro e osso. Não é domável por enquanto, igual ao T-Rex.
+- O arquivo é uma **malha única texturizada** (15 mil vértices, texturas diffuse/ORM/normal embutidas), **sem animações nem ossos** — então a animação é por código: balanço do corpo ao andar, respiração, cabeça levantando no rugido e avanço na mordida. Se o modelo falhar ao carregar, o jogo usa o modelo por código e não quebra.
+- Pra funcionar **offline no .exe**, o modelo vai embutido em `game/js/giganotosaurus.js` (base64) e o original fica em `modelos/giganotosaurus.glb`. Crédito: **modelo enviado pelo Adão** (fonte/licença não informadas por ele).
+- Junto vai a **v0.8 de texturas reais CC0** do ambientCG (seção abaixo), que estava pronta esperando publicação.
+- Contagem das listas: **106 de 250** (75 de conteúdo + 31 de técnica).
+
+## Novidades da v0.8 — pack de texturas reais CC0 (ambientCG)
+
+O Adão está viajando sem PC e o pack dele ainda não chegou, então a Muse baixou e aplicou um pack de texturas reais **CC0** do [ambientCG](https://ambientcg.com) (licença CC0 1.0 Universal — uso livre, crédito não obrigatório, mas creditamos mesmo assim), pra ele não precisar baixar nada agora:
+
+| Arquivo | Textura ambientCG | Onde aparece |
+|---|---|---|
+| `grama.png` | [Grass004](https://ambientcg.com/view?id=Grass004) | chão da ilha (tingida pela cor de cada bioma) |
+| `terra.png` | [Ground103](https://ambientcg.com/view?id=Ground103) | caminho de terra até o castelo e terra alta |
+| `areia.png` | [Ground093C](https://ambientcg.com/view?id=Ground093C) | praia e margem do lago |
+| `pedra.png` | [Rock030](https://ambientcg.com/view?id=Rock030) | pedras coletáveis e pedrinhas |
+| `madeira.png` | [Bark012](https://ambientcg.com/view?id=Bark012) (casca de carvalho) | tronco das árvores, parede e fundação da base |
+| `folha.png` | [Moss002](https://ambientcg.com/view?id=Moss002) (musgo denso) | copa das árvores, pinheiros, palmeiras e arbustos |
+| `castelo.png` | [Bricks089](https://ambientcg.com/view?id=Bricks089) (pedra medieval) | castelo em ruínas |
+
+- Todas 512x512, seamless (repetem sem emenda), clareadas/ajustadas onde o jogo tinge pela cor do lugar. Areia e terra agora **misturam no terreno** (praia com areia de verdade, caminho com terra de verdade), não é só cor.
+- **Escamas, cristal, água e metal continuam procedurais** por enquanto: não achamos opção CC0 boa pra eles (couro real é liso demais e apagaria o padrão de escamas dos dinossauros; cristal/água do ambientCG não combinavam). Os cristais de poder agora aceitam `cristal.png` quando existir.
+- Como o upload pro GitHub por aqui não aceita arquivo binário, o pack vai **embutido em `game/js/texturas-cc0.js`** (base64, ~0,65 MB) e os PNGs ficam em `game/assets/texturas/`. **O pack do Adão continua valendo**: quando ele mandar as texturas dele com os mesmos nomes naquela pasta, **os arquivos dele têm prioridade** e substituem estas CC0 automaticamente.
+- Save antigo, doma, poderes, +18 e censura sem mudança. Contagem das listas segue **105 de 250** (rodada visual).
+- Limite honesto: os modelos continuam low-poly por código. Textura real ajuda, mas o salto de verdade vem dos modelos do Blender do Adão (pasta `modelos/`) e do pack dele.
+
 ## Novidades da v0.7 — salto visual: texturas, detalhes e luz
 
 O Adão achou a v0.6 ainda feia/simples e pediu pra melhorar mais o visual por aqui mesmo, enquanto ele não volta pro PC pra modelar no Blender e mandar o pack de texturas.
@@ -87,7 +115,7 @@ O Adão viu as fotos da v0.5 e pediu: nada de visual simples tipo Minecraft — 
 - **Aviso +18** no menu inicial (selo, texto e confirmação "Tenho 18 anos ou mais") e neste README.
 - **Censura opcional** nas configurações do menu e da pausa (padrão: desligada): ligada, cobre a frente com folha e atrás com pano quando estiver sem roupa — útil pra gravar/compartilhar.
 - Save antigo continua valendo (veste a melhor armadura que já tinha); save novo guarda o que estava vestindo.
-- Contagem honesta das listas: **105 de 250** itens marcados em `data/listas.json` (74 de conteúdo + 31 de técnica).
+- Contagem honesta das listas: **106 de 250** itens marcados em `data/listas.json` (75 de conteúdo + 31 de técnica).
 
 ## Novidades da v0.4 — animação viva
 
@@ -141,8 +169,12 @@ O jogo já está preparado para receber texturas: basta colocar os arquivos em
 Se o arquivo existir, o jogo usa a textura; se não existir, fica a cor atual —
 nada quebra. Detalhes e dicas de onde baixar estão no README da pasta.
 
-**Créditos das texturas:** nenhuma textura externa por enquanto (tudo cor por código).
-Quando o Adão mandar as dele, a fonte/licença entra aqui.
+**Créditos das texturas (v0.8):** pack CC0 do [ambientCG](https://ambientcg.com)
+(licença [CC0 1.0 Universal](https://ambientcg.com/license)): Grass004,
+Ground103, Ground093C, Rock030, Bark012, Moss002 e Bricks089 — tabela completa
+na seção da v0.8 acima. Escamas/cristal/água/metal seguem procedurais por
+código. Quando o Adão mandar o pack dele, a fonte/licença entra aqui e os
+arquivos dele substituem os CC0 pelos mesmos nomes.
 
 ## Modelos do Blender (você pode modelar)
 
@@ -181,4 +213,4 @@ docs/          workflow do GitHub Actions pronto para copiar
 
 - **Online ainda não**: é single-player com NPCs; MMORPG de verdade precisa de servidor e vem depois.
 - Modelos low-poly feitos por código (caixas e primitivas), sem assets externos — leve para rodar bem em PC comum.
-- Nem todos os 250 itens das listas entraram ainda (105 marcados, contando técnica); o resto entra em lotes. Das 50 animações, 44 estão feitas e 6 parciais (ver `data/animacoes.json`).
+- Nem todos os 250 itens das listas entraram ainda (106 marcados, contando técnica); o resto entra em lotes. Das 50 animações, 44 estão feitas e 6 parciais (ver `data/animacoes.json`).
