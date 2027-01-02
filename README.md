@@ -6,7 +6,7 @@ Jogo tipo Ark, **medieval, com dinossauros, magia e alienígenas**, feito para P
 
 Você acorda numa ilha com praia, floresta, montanha com ruína de castelo, vulcão e um cristal alienígena gigante caído do céu. Colete recursos, fabrique ferramentas, dome dinossauros e monte neles, colete cristais de poder, construa sua base e enfrente monstros, aliens e o Rei Esqueleto.
 
-> **Estado atual (v0.10):** protótipo **single-player** jogável do começo ao fim, com aventureiros NPC simulando outros jogadores. O modo online/MMORPG de verdade fica para depois, porque precisa de servidor — a estrutura do jogo já foi feita pensando nisso, sem bloquear o futuro online.
+> **Estado atual (v0.11):** protótipo **single-player** jogável do começo ao fim, com aventureiros NPC simulando outros jogadores. O modo online/MMORPG de verdade fica para depois, porque precisa de servidor — a estrutura do jogo já foi feita pensando nisso, sem bloquear o futuro online.
 
 ## Como jogar
 
@@ -50,6 +50,21 @@ Abrir o arquivo direto com dois cliques pode bloquear o carregamento dos scripts
 | C | Primeira / terceira pessoa |
 | Esc | Pausa (qualidade, FOV, limite de FPS, salvar) |
 | F3 | Desempenho: FPS, draw calls, qualidade, resolução |
+
+## Novidades da v0.11 — as 12 técnicas gráficas da lista do Adão
+
+O Adão mandou uma foto com 12 técnicas e pediu pra adicionar todas. Auditoria honesta: **1, 2, 3, 6 e 12 já existiam** da v0.7–v0.10 (ruído procedural nas texturas e manchas de bioma, normal map com ondinha na água, rugosidade PBR, sombra suave PCF e correção de cor ACES). O que **entrou agora**:
+
+- **4. Oclusão de ambiente:** sombra de contato escura debaixo de árvores, pedras, arbustos, castelo e das suas construções (instanciada, 1 draw call; qualidade baixa desliga).
+- **5. Céu HDRI:** ambiente de iluminação gerado do céu procedural por hora do dia (PMREM), então o fim de tarde dourado reflete nos materiais; regenera quando a hora muda.
+- **7. Reflexo planar:** lago e mar refletem céu e margem de verdade (cena espelhada renderizada), distorcido pela ondinha pra não virar espelho de borracha. Qualidade alta 1024 todo frame, média 512 em frames alternados, baixa desliga. Liga/desliga nas configurações (**Reflexo na água**).
+- **8. Luz atravessando a folha:** a copa acende contra o sol, mais forte e dourada no fim de tarde.
+- **9. Partículas:** folhas caindo na floresta, vaga-lumes à noite, faísca nos cristais, esteira/respingo ao nadar e com montaria na água (poeira e respingo nos passos já existiam).
+- **10. Luz volumétrica:** raios de sol (god rays) na mata de manhã e no fim de tarde, planos aditivos baratos orientados pelo sol.
+- **11. Borrão de movimento:** bordas da tela borram ao correr, montar rápido e dar dash, com FOV abrindo junto. Liga/desliga nas configurações (**Borrão de movimento**, padrão ligado leve).
+- **12. Correção de cor de cinema:** além do ACES, grade quente em cima/fria embaixo que intensifica no pôr do sol, com exposição por hora do dia.
+
+Limite honesto: reflexo planar e HDRI custam desempenho (por isso são por qualidade), god ray e folha translúcida são truques baratos (fake), não simulação física. Continua low-poly por código + o giganotossauro real. Contagem das listas segue **106 de 250** (v0.11 foi visual).
 
 ## Novidades da v0.10 — realismo visual
 
