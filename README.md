@@ -6,7 +6,7 @@ Jogo tipo Ark, **medieval, com dinossauros, magia e alienígenas**, feito para P
 
 Você acorda numa ilha com praia, floresta, montanha com ruína de castelo, vulcão e um cristal alienígena gigante caído do céu. Colete recursos, fabrique ferramentas, dome dinossauros e monte neles, colete cristais de poder, construa sua base e enfrente monstros, aliens e o Rei Esqueleto.
 
-> **Estado atual (v0.9):** protótipo **single-player** jogável do começo ao fim, com aventureiros NPC simulando outros jogadores. O modo online/MMORPG de verdade fica para depois, porque precisa de servidor — a estrutura do jogo já foi feita pensando nisso, sem bloquear o futuro online.
+> **Estado atual (v0.10):** protótipo **single-player** jogável do começo ao fim, com aventureiros NPC simulando outros jogadores. O modo online/MMORPG de verdade fica para depois, porque precisa de servidor — a estrutura do jogo já foi feita pensando nisso, sem bloquear o futuro online.
 
 ## Como jogar
 
@@ -50,6 +50,18 @@ Abrir o arquivo direto com dois cliques pode bloquear o carregamento dos scripts
 | C | Primeira / terceira pessoa |
 | Esc | Pausa (qualidade, FOV, limite de FPS, salvar) |
 | F3 | Desempenho: FPS, draw calls, qualidade, resolução |
+
+## Novidades da v0.10 — realismo visual
+
+O Adão pediu "vamos colocar realismo nisso tudo". O que entrou, sem mudar a jogabilidade:
+
+- **Luz de verdade:** sol com sombra suave seguindo o jogador (qualidade média 1024, alta 2048; baixa desliga pra ficar leve), sombras longas no pôr do sol dourado, luar azulado fraco à noite, disco e halo do sol no céu, névoa que fecha na chuva e exposição calibrada.
+- **Materiais PBR:** tudo virou `MeshStandardMaterial` com rugosidade/metalidade coerentes (armadura de ferro reflete como metal, pele com leve brilho, cristal e escama brilhando) e **normal map gerado das texturas** (grama, terra, areia, pedra, casca, folha, castelo, escamas), então a luz pega o relevo da textura.
+- **Terreno:** mistura suave de grama/areia/terra/**pedra nas encostas**, normais suaves (sem faceta de bloco), e **chão molhado** que escurece e brilha quando chove, secando devagar depois.
+- **Água viva:** brilho especular do sol, textura e normal deslizando (correnteza), cor mudando com a hora — azul de dia, dourada no pôr do sol, escura à noite.
+- **Passos com rastro:** pegadas no chão, poeira correndo e respingo ao andar na beira da água. Câmera com balanço leve ao andar e FOV abrindo ao correr.
+
+Limite honesto: continua sendo low-poly modelado por código + o giganotossauro real do Adão. Realismo de jogo AAA pede mais modelos e texturas dele (pasta `modelos/` e pack em `game/assets/texturas/`, que substituem os atuais automaticamente). Contagem das listas segue **106 de 250** (v0.10 foi visual).
 
 ## Novidades da v0.9 — Giganotossauro (modelo enviado pelo Adão) + texturas reais
 

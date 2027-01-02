@@ -1,5 +1,5 @@
 'use strict';
-/* ARKON v0.9 — jogo +18 (nudez simples estilo Ark, censura opcional). Protótipo single-player (online depois).
+/* ARKON v0.10 — jogo +18 (nudez simples estilo Ark, censura opcional). Protótipo single-player (online depois).
    Ilha medieval com dinossauros, magia e alienígenas. Three.js, modelos low-poly por código. */
 const $=id=>document.getElementById(id);
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -106,7 +106,7 @@ const P={pos:null,velY:0,hp:120,maxhp:120,stam:100,fome:100,mana:60,maxmana:60,x
  vestimenta:null}; // null = sem roupa (nasce assim, estilo Ark); 'palha'|'couro'|'ferro'
 let creatures=[],nodes=[],projectiles=[],particles=[],structures=[],npcs=[],colliders=[];
 let boss=null,saveTimer=0,rain=null,rainT=70,raining=false,grassTufts=[],grassData=[],grassMesh=null;
-let birds=[],foamMesh=null,cloudMat=null;
+let birds=[],foamMesh=null,cloudMat=null,terrenoMat=null,wetF=0,pegadas=null,pegadaIdx=0,passoAcc=0;
 let skyDome=null,sunBall=null,moonBall=null,stars=null,clouds=[];
 let quality='media',dynRatio=1,fpsLimit=0,showFps=true,debugOn=false,frameNo=0,lastRender=0;
 let invFilter='todos',invSearch='';
@@ -180,7 +180,8 @@ function podeAndar(x0,z0,x1,z1,maxSubida){
  return groundY(x1,z1)-groundY(x0,z0)<=maxSubida;
 }
 const _matCache={},_basicCache={},_geoCache={};
-function mat(c){return _matCache[c]||(_matCache[c]=new THREE.MeshPhongMaterial({color:c,shininess:7,flatShading:true}))}
+function mat(c){return _matCache[c]||(_matCache[c]=new THREE.MeshStandardMaterial({color:c,roughness:0.88,metalness:0.0,flatShading:true}))}
+function matPBR(c,rough,metal){const k=c+'|'+rough+'|'+metal;return _matCache[k]||(_matCache[k]=new THREE.MeshStandardMaterial({color:c,roughness:rough,metalness:metal,flatShading:true}))}
 function basicMat(c){return _basicCache[c]||(_basicCache[c]=new THREE.MeshBasicMaterial({color:c}))}
 function geoBox(w,h,d){const k='b'+w+','+h+','+d;return _geoCache[k]||(_geoCache[k]=new THREE.BoxGeometry(w,h,d))}
 function geoCone(r,h){const k='c'+r+','+h;return _geoCache[k]||(_geoCache[k]=new THREE.ConeGeometry(r,h,7))}
@@ -325,11 +326,34 @@ function _novaTexUniform(img){ // sampler proprio do shader: decode sRGB manual 
  if(THREE.LinearEncoding!==undefined)tex.encoding=THREE.LinearEncoding;
  return tex;
 }
+const _COM_NORMAL={grama:1,terra:1,areia:1,pedra:1,madeira:1,folha:1,castelo:1,escamas:1,cristal:1,metal:1,agua:1};
+const _RUGOSO={grama:0.96,terra:0.98,areia:0.94,pedra:0.92,madeira:0.9,folha:0.95,castelo:0.9,
+ escamas:0.62,cristal:0.18,metal:0.42,agua:0.12,couro:0.78};
+function _normalCanvas(img){ // normal map gerado da altura (luminancia) da textura
+ try{
+  const S=256,cv=document.createElement('canvas');cv.width=cv.height=S;
+  const x=cv.getContext('2d');x.drawImage(img,0,0,S,S);
+  const src=x.getImageData(0,0,S,S).data,out=x.createImageData(S,S);
+  const alt=(i,j)=>{i=(i+S)%S;j=(j+S)%S;const k=(j*S+i)*4;
+   return (src[k]*0.3+src[k+1]*0.59+src[k+2]*0.11)/255};
+  for(let j=0;j<S;j++)for(let i=0;i<S;i++){
+   const dx=(alt(i-1,j)-alt(i+1,j))*2.4,dy=(alt(i,j-1)-alt(i,j+1))*2.4;
+   const inv=1/Math.hypot(dx,dy,1),k=(j*S+i)*4;
+   out.data[k]=(dx*inv*0.5+0.5)*255;out.data[k+1]=(dy*inv*0.5+0.5)*255;
+   out.data[k+2]=(inv*0.5+0.5)*255;out.data[k+3]=255}
+  x.putImageData(out,0,0);return cv;
+ }catch(e){return null}
+}
 function texMat(nome,cor,repeat=1,manterCor=false){
- const m=new THREE.MeshPhongMaterial({color:cor,shininess:7,flatShading:true});
+ const m=new THREE.MeshStandardMaterial({color:cor,flatShading:true,
+  roughness:_RUGOSO[nome]!==undefined?_RUGOSO[nome]:0.88,
+  metalness:nome==='metal'?0.55:(nome==='cristal'?0.15:0.0)});
  const proc=_pintar(nome);
- if(proc)m.map=_novaTex(proc,repeat); // procedural ja entra (tingida pela cor)
- (_texMats[nome]=_texMats[nome]||[]).push({m,repeat,manterCor});
+ if(proc){m.map=_novaTex(proc,repeat); // procedural ja entra (tingida pela cor)
+  if(_COM_NORMAL[nome]){const nc=_normalCanvas(proc);
+   if(nc){m.normalMap=_novaTex(nc,repeat);m.normalMap.encoding=THREE.LinearEncoding;
+    m.normalScale=new THREE.Vector2(0.75,0.75)}}}
+ (_texMats[nome]=_texMats[nome]||[]).push({m,repeat,manterCor,nome});
  carregarTextura(nome); // arquivo do Adao, se existir, substitui a procedural
  return m;
 }
@@ -337,6 +361,9 @@ function aplicarTextura(nome,img){
  _texImgs[nome]=img;
  for(const reg of _texMats[nome]||[]){
   reg.m.map=reg.semSRGB?_novaTexUniform(img):_novaTex(img,reg.repeat);
+  if(_COM_NORMAL[nome]&&reg.m.normalMap!==undefined&&!reg.semSRGB){
+   const nc=_normalCanvas(img);
+   if(nc){reg.m.normalMap=_novaTex(nc,reg.repeat);reg.m.normalMap.encoding=THREE.LinearEncoding}}
   if(!reg.manterCor)reg.m.color.setHex(0xffffff);
   reg.m.needsUpdate=true;
  }
@@ -393,15 +420,22 @@ function buildWorld(){
  sun=new THREE.DirectionalLight(0xfff2cc,1.35);scene.add(sun);scene.add(sun.target);
  sun.castShadow=false; // liga so na qualidade alta (applyQuality)
  sun.shadow.mapSize.set(2048,2048);
- Object.assign(sun.shadow.camera,{left:-70,right:70,top:70,bottom:-70,near:10,far:520});
- sun.shadow.bias=-0.0006;
+ Object.assign(sun.shadow.camera,{left:-62,right:62,top:62,bottom:-62,near:10,far:460});
+ sun.shadow.bias=-0.0004;sun.shadow.normalBias=0.6;sun.shadow.radius=4;
  // ceu com gradiente (shader leve, 1 objeto)
  skyDome=new THREE.Mesh(new THREE.SphereGeometry(760,18,12),new THREE.ShaderMaterial({
   side:THREE.BackSide,depthWrite:false,fog:false,
-  uniforms:{top:{value:new THREE.Color(0x3d7dc4)},bot:{value:new THREE.Color(0xa8d4f0)}},
+  uniforms:{top:{value:new THREE.Color(0x3d7dc4)},bot:{value:new THREE.Color(0xa8d4f0)},
+   sunDir:{value:new THREE.Vector3(0,1,0)},sunCor:{value:new THREE.Color(0xfff2cc)},
+   sunForca:{value:1}},
   vertexShader:'varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
-  fragmentShader:'uniform vec3 top;uniform vec3 bot;varying vec3 vP;'+
-   'void main(){float h=clamp(normalize(vP).y*1.6+0.28,0.0,1.0);gl_FragColor=vec4(mix(bot,top,h),1.0);}'}));
+  fragmentShader:'uniform vec3 top;uniform vec3 bot;uniform vec3 sunDir;uniform vec3 sunCor;'+
+   'uniform float sunForca;varying vec3 vP;'+
+   'void main(){vec3 d=normalize(vP);float h=clamp(d.y*1.6+0.28,0.0,1.0);'+
+   'vec3 cor=mix(bot,top,pow(h,0.8));'+
+   'float s=max(dot(d,normalize(sunDir)),0.0);'+
+   'cor+=sunCor*(pow(s,350.0)*1.6+pow(s,24.0)*0.38+pow(s,4.0)*0.13)*sunForca;'+ // disco + halo do sol
+   'gl_FragColor=vec4(cor,1.0);}'}));
  scene.add(skyDome);
  sunBall=new THREE.Mesh(geoSph(26),basicMat(0xffdf7a));scene.add(sunBall);
  moonBall=new THREE.Mesh(geoSph(17),basicMat(0xe8eef7));scene.add(moonBall);
@@ -414,8 +448,8 @@ function buildWorld(){
   scene.add(stars)}
  for(let i=0;i<20;i++){ // nuvens baixas e leves
   const g=new THREE.Group();
-  if(!cloudMat)cloudMat=new THREE.MeshPhongMaterial({color:0xffffff,transparent:true,
-   opacity:0.88,flatShading:false,emissive:0x8899aa,emissiveIntensity:0.25});
+  if(!cloudMat)cloudMat=new THREE.MeshStandardMaterial({color:0xffffff,transparent:true,
+   opacity:0.92,flatShading:false,roughness:1,emissive:0x8899aa,emissiveIntensity:0.25});
   const n=5+(Math.random()*4|0);
   for(let j=0;j<n;j++){const b=new THREE.Mesh(geoSph(rand(3.5,8)),cloudMat);
    b.position.set(j*rand(3.5,6)-n*2.6,rand(-1.2,1.6),rand(-3.5,3.5));
@@ -470,39 +504,47 @@ function buildWorld(){
   if(y>1.2&&y<17&&incl<0.75){const dt=distTrilha(x,z);    // caminho de terra ate o castelo
    if(dt<4.6){_c.lerp(cCaminho,clamp((4.6-dt)/2.6,0,1)*0.9);
     mTerra=Math.max(mTerra,clamp((3.4-dt)/2.0,0,1)*0.85);mAreia*=0.25}}
-  colors.push(_c.r,_c.g,_c.b);misturas.push(mAreia,mTerra);
+  let mPedra=incl>0.55?clamp((incl-0.55)*1.4,0,0.92):0;
+  if(y>21&&incl<1.0)mPedra*=clamp(1-(y-21)/6,0,1);
+  colors.push(_c.r,_c.g,_c.b);misturas.push(mAreia,mTerra,mPedra);
  }
  geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
- geo.setAttribute('aMistura',new THREE.Float32BufferAttribute(misturas,2));
+ geo.setAttribute('aMistura',new THREE.Float32BufferAttribute(misturas,3));
  geo.computeVertexNormals();
- const terrenoMat=new THREE.MeshPhongMaterial({vertexColors:true,shininess:2,flatShading:true,
-  map:_novaTexUniform(_pintar('grama'))});
+ terrenoMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.97,metalness:0,
+  flatShading:false,map:_novaTexUniform(_pintar('grama'))});
  (_texMats.grama=_texMats.grama||[]).push({m:terrenoMat,repeat:170,manterCor:true,semSRGB:true});
  carregarTextura('grama');
  // areia.png/terra.png misturadas no mesmo terreno (procedural se o arquivo faltar)
  terrenoMat.onBeforeCompile=sh=>{
   sh.uniforms.mapAreia={value:_novaTexUniform(_texImgs.areia||_pintar('areia'))};
   sh.uniforms.mapTerra={value:_novaTexUniform(_texImgs.terra||_pintar('terra'))};
+  sh.uniforms.mapPedra={value:_novaTexUniform(_texImgs.pedra||_pintar('pedra'))};
   (_texUniforms.areia=_texUniforms.areia||[]).push(sh.uniforms.mapAreia);
   (_texUniforms.terra=_texUniforms.terra||[]).push(sh.uniforms.mapTerra);
-  sh.vertexShader='attribute vec2 aMistura;varying vec2 vMistura;varying vec2 vTexUv;\n'+sh.vertexShader
+  (_texUniforms.pedra=_texUniforms.pedra||[]).push(sh.uniforms.mapPedra);
+  sh.vertexShader='attribute vec3 aMistura;varying vec3 vMistura;varying vec2 vTexUv;\n'+sh.vertexShader
    .replace('#include <begin_vertex>',
     `#include <begin_vertex>\nvMistura=aMistura;vTexUv=(position.xz/${size.toFixed(1)}+0.5)*170.0;`);
-  sh.fragmentShader='uniform sampler2D mapAreia;uniform sampler2D mapTerra;varying vec2 vMistura;varying vec2 vTexUv;\n'
+  sh.fragmentShader='uniform sampler2D mapAreia;uniform sampler2D mapTerra;uniform sampler2D mapPedra;varying vec3 vMistura;varying vec2 vTexUv;\n'
    +'vec4 texLin(sampler2D t,vec2 uv){vec4 c=texture2D(t,uv);c.rgb=pow(c.rgb,vec3(2.2));return c;}\n'
    +sh.fragmentShader.replace('#include <map_fragment>',
    `#ifdef USE_MAP
      vec4 sampledDiffuseColor=texLin(map,vTexUv);
      sampledDiffuseColor=mix(sampledDiffuseColor,texLin(mapAreia,vTexUv),vMistura.x);
      sampledDiffuseColor=mix(sampledDiffuseColor,texLin(mapTerra,vTexUv),vMistura.y);
+     sampledDiffuseColor=mix(sampledDiffuseColor,texLin(mapPedra,vTexUv),vMistura.z);
      diffuseColor*=sampledDiffuseColor*1.75; // textura real e mais escura que a procedural clara
     #endif`);
-  carregarTextura('areia');carregarTextura('terra');
+  carregarTextura('areia');carregarTextura('terra');carregarTextura('pedra');
  };
  const terreno=new THREE.Mesh(geo,terrenoMat);terreno.receiveShadow=true;
  scene.add(terreno);
- const aguaMat=new THREE.MeshPhongMaterial({color:0x1f7fc4,transparent:true,opacity:0.68,shininess:220,
-  specular:0xd8f2ff,map:_novaTex(_pintar('agua'),26)});
+ const aguaMat=new THREE.MeshStandardMaterial({color:0x1f7fc4,transparent:true,opacity:0.7,
+  roughness:0.08,metalness:0.25,map:_novaTex(_pintar('agua'),26)});
+ {const nc=_normalCanvas(_pintar('agua'));
+  if(nc){aguaMat.normalMap=_novaTex(nc,26);aguaMat.normalMap.encoding=THREE.LinearEncoding;
+   aguaMat.normalScale=new THREE.Vector2(0.55,0.55)}}
  (_texMats.agua=_texMats.agua||[]).push({m:aguaMat,repeat:26,manterCor:true});
  carregarTextura('agua');
  water=new THREE.Mesh(new THREE.PlaneGeometry(size,size),aguaMat);
@@ -516,7 +558,7 @@ function buildWorld(){
   grassData.push({x,y,z,s:rand(0.8,1.7),ry:rand(0,6.3)});
  }
  grassMesh=new THREE.InstancedMesh(geoCone(0.26,0.85),
-  new THREE.MeshPhongMaterial({color:0xffffff,flatShading:true}),460);
+  new THREE.MeshStandardMaterial({color:0xffffff,flatShading:true,roughness:0.95}),460);
  grassMesh.frustumCulled=false;scene.add(grassMesh);
  {const gc=new THREE.Color(); // variacao de cor por tufinho
   for(let i=0;i<460;i++){gc.setHSL(0.29+Math.random()*0.06,0.55,0.3+Math.random()*0.2);
@@ -555,7 +597,7 @@ function scatterDetalhes(){
   m.frustumCulled=false;scene.add(m);return m};
  // flores: cabeca colorida + caule
  const NF=240,florCab=inst(new THREE.SphereGeometry(0.17,8,6),
-   new THREE.MeshPhongMaterial({color:0xffffff,flatShading:true}),NF);
+   new THREE.MeshStandardMaterial({color:0xffffff,flatShading:true,roughness:0.95}),NF);
  const florCaule=inst(new THREE.CylinderGeometry(0.03,0.045,0.55,5),mat(0x3d7d33),NF);
  const coresFlor=[0xff5a7a,0xffd23f,0xffffff,0xb388ff,0xff8a3d,0xff4d4d];
  {const c=new THREE.Color();let n=0;
@@ -569,7 +611,7 @@ function scatterDetalhes(){
  // cogumelos na mata
  const NM=90,cogCaule=inst(new THREE.CylinderGeometry(0.09,0.14,0.4,7),mat(0xf0e6d2),NM);
  const cogChapeu=inst(new THREE.SphereGeometry(0.32,9,6),
-   new THREE.MeshPhongMaterial({color:0xffffff,flatShading:true}),NM);
+   new THREE.MeshStandardMaterial({color:0xffffff,flatShading:true,roughness:0.95}),NM);
  {const c=new THREE.Color();let n=0;
   for(let i=0;i<NM;i++){const l=lugar(1.8,14,0.8);if(!l)continue;
    const s=rand(0.7,1.8);
@@ -601,6 +643,11 @@ function scatterDetalhes(){
   foamMesh.count=n}
  for(const m of[florCab,florCaule,cogCaule,cogChapeu,pedrinhas,troncos,foamMesh])
   m.instanceMatrix.needsUpdate=true;
+ // pegadas: marcas escuras que ficam no chao por um tempo (1 draw call)
+ pegadas=inst(new THREE.CircleGeometry(0.16,9),
+  new THREE.MeshBasicMaterial({color:0x3a2c1c,transparent:true,opacity:0.4,depthWrite:false}),90);
+ for(let i=0;i<90;i++)setInstance(pegadas,i,0,-50,0,0,1,1.5,1,-Math.PI/2);
+ pegadas.instanceMatrix.needsUpdate=true;
  // passaros ao longe voando em circulo
  birds=[];
  for(let i=0;i<11;i++){
@@ -737,7 +784,7 @@ function scatterNature(){
   const g=new THREE.Group();
   const crysMat=texMat('cristal',cor,1,true); // cristal.png do pack substitui a procedural
   crysMat.emissive=new THREE.Color(cor);crysMat.emissiveIntensity=0.38;
-  crysMat.shininess=120;crysMat.transparent=true;crysMat.opacity=0.94;
+  crysMat.roughness=0.12;crysMat.metalness=0.2;crysMat.transparent=true;crysMat.opacity=0.94;
   const main=new THREE.Mesh(new THREE.OctahedronGeometry(rand(0.55,1.05)),crysMat);
   main.scale.y=1.7;g.add(main);
   for(let j=0;j<3;j++){
@@ -1391,8 +1438,9 @@ function atualizarRoupaJogador(){
  r.grupo.visible=!!tipo;
  if(tipo){
   const v=VESTIMENTAS[tipo];
-  for(const m of r.pecas)m.material=mat(v.cor);
-  for(const m of r.pecas2)m.material=mat(v.cor2);
+  const metal=tipo==='ferro';
+  for(const m of r.pecas)m.material=matPBR(v.cor,metal?0.32:0.82,metal?0.85:0);
+  for(const m of r.pecas2)m.material=matPBR(v.cor2,metal?0.38:0.88,metal?0.8:0);
   r.capacete.visible=tipo==='ferro';
  }
  // censura: folha/pano so aparece sem roupa e com a opcao ligada
@@ -1403,7 +1451,7 @@ function makePlayer(){
  const pele=0xc98a5e,peleEscura=0xa96f45;
  const g=humanoid(pele,pele,gg=>{
   // nasce sem vestimenta, estilo Ark: corpo nu adulto simples (low-poly, sem detalhe pornografico)
-  gg.userData.torso.traverse(m=>{if(m.material)m.material=mat(pele)});
+  gg.userData.torso.traverse(m=>{if(m.material)m.material=matPBR(pele,0.55,0)}); // pele com leve brilho
   if(gg.userData.quadril)gg.userData.quadril.material=mat(pele);
   for(const leg of gg.userData.legs)leg.traverse(m=>{if(m.material)m.material=mat(pele)});
   for(const arm of gg.userData.arms)arm.traverse(m=>{if(m.material)m.material=mat(pele)});
@@ -2452,17 +2500,39 @@ function updatePlayer(dt){
   }
   P.group.rotation.y=(mx||mz||P.rollT>0)?Math.atan2(dx,dz):camYaw;
  }
+ P.movendo=!!(dx||dz);
+ if(P.movendo&&!P.mounted&&P.pos.y<=groundY(P.pos.x,P.pos.z)+0.12){
+  passoAcc+=vel*dt;
+  if(passoAcc>2.1){passoAcc=0; // cada passo: pegada + poeira ou respingo
+   const gyP=groundY(P.pos.x,P.pos.z);
+   if(gyP<0.9){burst(new THREE.Vector3(P.pos.x,0.75,P.pos.z),0xbfe8ff,correndo?7:4,1.7)}
+   else{
+    if(pegadas&&quality!=='baixa'){
+     const lado=(pegadaIdx%2?0.22:-0.22);
+     setInstance(pegadas,pegadaIdx%90,
+      P.pos.x+Math.cos(P.group.rotation.y)*lado,gyP+0.04,
+      P.pos.z-Math.sin(P.group.rotation.y)*lado,
+      P.group.rotation.y,1,1.6,1,-Math.PI/2);
+     pegadas.instanceMatrix.needsUpdate=true;pegadaIdx++}
+    if(correndo)burst(new THREE.Vector3(P.pos.x,gyP+0.18,P.pos.z),0xcbb98a,3,1.4);
+   }}}
  animarJogador(dt,agora,mx,mz,correndo);
  posicionarCamera(dt);
  if(P.shieldT>0&&Math.random()<dt*20)burst(P.pos.clone().add(new THREE.Vector3(0,1.3,0)),0x88aaff,2,1.5);
  if(frameNo%9===0)$('prompt').textContent=promptText();
 }
 function posicionarCamera(dt){
- const alvo=new THREE.Vector3(P.pos.x,P.pos.y+2.1,P.pos.z);
+ // balanco leve ao andar/correr + FOV abrindo ao correr (sensacao de velocidade)
+ const correndoCam=(keys.ShiftLeft||keys.ShiftRight)&&(keys.KeyW||keys.KeyS)&&!P.mounted&&!P.swim;
+ const fovAlvo=(+$('fov').value)+(correndoCam?7:0);
+ if(Math.abs(camera.fov-fovAlvo)>0.05){camera.fov+=(fovAlvo-camera.fov)*Math.min(1,dt*5);
+  camera.updateProjectionMatrix()}
+ const bob=(P.movendo&&!P.mounted&&!P.swim)?Math.sin(P.animT*2)*0.055:0;
+ const alvo=new THREE.Vector3(P.pos.x,P.pos.y+2.1+bob,P.pos.z);
  if(firstPerson)camera.position.copy(alvo);
  else camera.position.set(
   P.pos.x-Math.sin(camYaw)*Math.cos(camPitch)*camDist,
-  P.pos.y+2.1+Math.sin(camPitch)*camDist,
+  P.pos.y+2.1+bob+Math.sin(camPitch)*camDist,
   P.pos.z-Math.cos(camYaw)*Math.cos(camPitch)*camDist);
  if(shakeT>0){ // tremida de camera (rugido, ultimate, impacto)
   shakeT-=dt;
@@ -2615,9 +2685,11 @@ function updateSky(dt){
  if(dayT>=1){dayT-=1;day++}
  const ang=dayT*Math.PI*2-Math.PI/2;
  const alt=Math.sin(ang);
- sun.position.set(P.pos.x+Math.cos(ang)*220,Math.max(alt,0.12)*220+30,P.pos.z+90);
+ // sol baixo no por do sol = sombras longas; a noite vira luar fraco azulado
+ const altSol=Math.max(alt,0.045);
+ sun.position.set(P.pos.x+Math.cos(ang)*190,altSol*190+14,P.pos.z+78);
  sun.target.position.set(P.pos.x,P.pos.y,P.pos.z);
- sun.intensity=clamp(alt*1.6,0.06,1.5);
+ sun.intensity=alt>0?clamp(alt*1.9,0.12,1.85):0.16;
  hemi.intensity=0.54+clamp(alt,0,1)*0.68; // noite nunca fica preta
  const porF=clamp(1-Math.abs(alt)*3.2,0,1); // perto do horizonte = por do sol
  sun.color.copy(_solDia).lerp(_solPor,porF);
@@ -2634,6 +2706,9 @@ function updateSky(dt){
   skyDome.material.uniforms.bot.value.copy(_skyCor);
   skyDome.material.uniforms.top.value.copy(_skyTopNoite).lerp(_skyTopDia,diaF);
   skyDome.position.copy(camera.position);
+  skyDome.material.uniforms.sunDir.value.set(Math.cos(ang),alt,0.41).normalize();
+  skyDome.material.uniforms.sunCor.value.copy(sun.color);
+  skyDome.material.uniforms.sunForca.value=clamp(alt*2.2+0.25,0,1.15);
   sunBall.position.set(camera.position.x+Math.cos(ang)*650,alt*650+40,camera.position.z+260);
   sunBall.visible=alt>-0.12;
   moonBall.position.set(camera.position.x-Math.cos(ang)*650,-alt*650+40,camera.position.z-260);
@@ -2642,8 +2717,19 @@ function updateSky(dt){
   stars.material.opacity=clamp(-alt*1.8,0,0.95);
  }
  for(const cl of clouds){cl.position.x+=dt*1.6;if(cl.position.x>340)cl.position.x=-340}
- water.material.opacity=0.58+clamp(alt,0,1)*0.16;
+ water.material.opacity=0.6+clamp(alt,0,1)*0.15;
  water.position.y=0.55+Math.sin(performance.now()/1400)*0.07; // onda simples
+ {const tAgua=performance.now()/1000; // agua viva: textura deslizando = correnteza/brilho
+  if(water.material.map){water.material.map.offset.set(tAgua*0.008,tAgua*0.005)}
+  if(water.material.normalMap){water.material.normalMap.offset.set(-tAgua*0.011,tAgua*0.007)}
+  water.material.color.setHex(0x0d3a5c).lerp(new THREE.Color(0x1f7fc4),clamp(alt*1.7+0.3,0,1))
+   .lerp(new THREE.Color(0xd97a3a),clamp(1-Math.abs(alt)*3.2,0,1)*0.35)} // dourada no por do sol
+ // chao molhado na chuva: escurece e brilha; seca devagar depois
+ wetF=clamp(wetF+(raining?dt*0.08:-dt*0.02),0,1);
+ if(terrenoMat){terrenoMat.roughness=0.97-wetF*0.45;
+  terrenoMat.color.setScalar(1-wetF*0.28)}
+ scene.fog.far=QUAL[quality].fogFar*(raining?0.55:1); // neblina fecha na chuva
+ scene.fog.near=QUAL[quality].fogNear*(raining?0.6:1);
  const hh=Math.floor(dayT*24),mm=Math.floor((dayT*24-hh)*60);
  const clockTxt=`${alt>0?'☀':'🌙'} Dia ${day} · ${String(hh).padStart(2,'0')}:${String(mm).padStart(2,'0')}`;
  if(updateSky._clock!==clockTxt){updateSky._clock=clockTxt;$('clock').textContent=clockTxt}
@@ -2754,12 +2840,15 @@ function applyQuality(q){
  renderer.setPixelRatio(Math.min(devicePixelRatio||1,cfg.pr,dynRatio));
  if(THREE.sRGBEncoding!==undefined)renderer.outputEncoding=THREE.sRGBEncoding;
  renderer.toneMapping=quality==='baixa'?THREE.NoToneMapping:THREE.ACESFilmicToneMapping;
- renderer.toneMappingExposure=1.14;
+ renderer.toneMappingExposure=1.08;
  if(scene){scene.fog.near=cfg.fogNear;scene.fog.far=cfg.fogFar}
- const sombras=quality==='alta';
+ const sombras=quality!=='baixa'; // baixa leve sem sombra real; media 1024, alta 2048
  renderer.shadowMap.enabled=sombras;
  renderer.shadowMap.type=THREE.PCFSoftShadowMap;
- if(sun)sun.castShadow=sombras;
+ if(sun){sun.castShadow=sombras;
+  const tam=quality==='alta'?2048:1024;
+  if(sun.shadow.mapSize.x!==tam){sun.shadow.mapSize.set(tam,tam);
+   if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}}
  if(scene)scene.traverse(o=>{if(o.material)o.material.needsUpdate=true});
  for(const cl of clouds)cl.visible=quality!=='baixa';
  const vg=$('vignette');
@@ -2994,7 +3083,7 @@ function loop(now){
   if(debugOn){
    const info=renderer.info.render;
    const ativos=creatures.filter(c=>c.group.visible).length;
-   $('debug').innerHTML=`ARKON v0.9 · ${fps} FPS (limite ${fpsLimit||'sem'})<br>`+
+   $('debug').innerHTML=`ARKON v0.10 · ${fps} FPS (limite ${fpsLimit||'sem'})<br>`+
     `Qualidade ${quality} · resolução x${dynRatio.toFixed(2)}<br>`+
     `Draw calls ${info.calls} · triângulos ${Math.round(info.triangles/1000)}k<br>`+
     `Criaturas visíveis ${ativos}/${creatures.length} · partículas ${particles.length}<br>`+
