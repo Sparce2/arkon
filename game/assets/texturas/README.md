@@ -1,5 +1,29 @@
 # Texturas do Arkon
 
+## Pack atual (v0.12): texturas enviadas pelo Adão, já aplicadas
+
+O Adão mandou 6 packs no chat (areia, couro, folhas, grama, parede/chão de
+madeira e terra; cor + normal + rugosidade em 1024, sem arquivo de licença
+dentro dos zips — **crédito: texturas enviadas pelo Adão**, fonte/licença não
+informadas por ele) e avisou pra iniciar. Aplicado na v0.12:
+
+| Arquivo | Onde aparece |
+|---|---|
+| `areia.png` | praia e margem do lago |
+| `grama.png` | chão da ilha |
+| `terra.png` | caminho de terra até o castelo e terra alta |
+| `folha.png` | copa das árvores, pinheiros, palmeiras e arbustos |
+| `couro.png` | Armadura de Couro vestida |
+| `tabua.png` | fundação, parede, porta e baú da base (parede/chão de madeira dele) |
+
+Cor 512×512, normal e rugosidade 256×256 (originais 1024, reduzidos pra
+proteger o FPS). Como o upload pro GitHub por aqui não aceita binário, o pack
+também vai embutido em `game/js/texturas-adao.js` (é de lá que o `.exe`
+carrega, offline). Pedra, castelo e casca (`pedra.png`, `castelo.png`,
+`madeira.png`) continuam do pack CC0 da v0.8 abaixo, porque ele não mandou
+equivalentes. Prioridade: arquivo nesta pasta > pack do Adão embutido > CC0 >
+procedural.
+
 ## Pack atual (v0.8): CC0 do ambientCG, já aplicado
 
 Como o Adão está viajando sem PC, a Muse baixou um pack de texturas reais

@@ -6,7 +6,7 @@ Jogo tipo Ark, **medieval, com dinossauros, magia e alienígenas**, feito para P
 
 Você acorda numa ilha com praia, floresta, montanha com ruína de castelo, vulcão e um cristal alienígena gigante caído do céu. Colete recursos, fabrique ferramentas, dome dinossauros e monte neles, colete cristais de poder, construa sua base e enfrente monstros, aliens e o Rei Esqueleto.
 
-> **Estado atual (v0.11):** protótipo **single-player** jogável do começo ao fim, com aventureiros NPC simulando outros jogadores. O modo online/MMORPG de verdade fica para depois, porque precisa de servidor — a estrutura do jogo já foi feita pensando nisso, sem bloquear o futuro online.
+> **Estado atual (v0.12):** protótipo **single-player** jogável do começo ao fim, com aventureiros NPC simulando outros jogadores. O modo online/MMORPG de verdade fica para depois, porque precisa de servidor — a estrutura do jogo já foi feita pensando nisso, sem bloquear o futuro online.
 
 ## Como jogar
 
@@ -50,6 +50,24 @@ Abrir o arquivo direto com dois cliques pode bloquear o carregamento dos scripts
 | C | Primeira / terceira pessoa |
 | Esc | Pausa (qualidade, FOV, limite de FPS, salvar) |
 | F3 | Desempenho: FPS, draw calls, qualidade, resolução |
+
+## Novidades da v0.12 — o pack de texturas do Adão aplicado
+
+O Adão mandou 6 packs de textura no chat (areia, couro, folhas, grama, parede/chão de madeira e terra) e avisou pra iniciar. Cada pack trazia mapa de cor, normal e rugosidade em 1024×1024 (sem arquivo de licença dentro dos zips; **crédito: texturas enviadas pelo Adão**, fonte/licença não informadas por ele). Aplicado assim, substituindo as texturas anteriores onde ele mandou:
+
+| Textura dele | Onde entrou |
+|---|---|
+| Areia | praia e margem do lago (mistura no terreno) |
+| Grama | chão da ilha (tingida pela cor de praia, floresta, neve e pedra) |
+| Terra | caminho de terra até o castelo e terra alta |
+| Folhas | copa das árvores, pinheiros, palmeiras e arbustos |
+| Couro | Armadura de Couro vestida no personagem |
+| Parede/chão de madeira (tábua) | fundação, parede, porta e baú da base do jogador (tronco de árvore continua casca) |
+
+- **Normal e rugosidade de verdade** dos packs dele entram junto (antes a normal era gerada da cor). Otimização pra proteger o FPS: cor reduzida pra **512×512**, normal e rugosidade pra **256×256** (originais 1024).
+- Como o upload pro GitHub por aqui não aceita binário, o pack vai **embutido em `game/js/texturas-adao.js`** (~0,73 MB, base64) e funciona **offline no `.exe`**; os PNGs 512 ficam em `game/assets/texturas/` (`areia.png`, `couro.png`, `folha.png`, `grama.png`, `tabua.png`, `terra.png`).
+- **Prioridade continua:** arquivo em `game/assets/texturas/` > pack do Adão embutido > pack CC0 da v0.8 (pedra, castelo e casca, que ele não mandou, continuam CC0) > procedural.
+- Contagem das listas segue **106 de 250** (v0.12 foi textura).
 
 ## Novidades da v0.11 — as 12 técnicas gráficas da lista do Adão
 
@@ -196,12 +214,12 @@ O jogo já está preparado para receber texturas: basta colocar os arquivos em
 Se o arquivo existir, o jogo usa a textura; se não existir, fica a cor atual —
 nada quebra. Detalhes e dicas de onde baixar estão no README da pasta.
 
-**Créditos das texturas (v0.8):** pack CC0 do [ambientCG](https://ambientcg.com)
-(licença [CC0 1.0 Universal](https://ambientcg.com/license)): Grass004,
-Ground103, Ground093C, Rock030, Bark012, Moss002 e Bricks089 — tabela completa
-na seção da v0.8 acima. Escamas/cristal/água/metal seguem procedurais por
-código. Quando o Adão mandar o pack dele, a fonte/licença entra aqui e os
-arquivos dele substituem os CC0 pelos mesmos nomes.
+**Créditos das texturas:** desde a v0.12, areia, couro, folhas, grama, tábua
+(parede/chão de madeira) e terra são **texturas enviadas pelo Adão** (fonte/
+licença não informadas por ele; seção da v0.12 acima). Pedra, castelo e casca
+continuam do pack CC0 do [ambientCG](https://ambientcg.com) (licença
+[CC0 1.0 Universal](https://ambientcg.com/license)): Rock030, Bricks089 e
+Bark012. Escamas/cristal/água/metal seguem procedurais por código.
 
 ## Modelos do Blender (você pode modelar)
 

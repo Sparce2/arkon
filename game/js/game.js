@@ -1,5 +1,5 @@
 'use strict';
-/* ARKON v0.11 — jogo +18 (nudez simples estilo Ark, censura opcional). Protótipo single-player (online depois).
+/* ARKON v0.12 — jogo +18 (nudez simples estilo Ark, censura opcional). Protótipo single-player (online depois).
    Ilha medieval com dinossauros, magia e alienígenas. Three.js, modelos low-poly por código. */
 const $=id=>document.getElementById(id);
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -330,9 +330,9 @@ function _novaTexUniform(img){ // sampler proprio do shader: decode sRGB manual 
  if(THREE.LinearEncoding!==undefined)tex.encoding=THREE.LinearEncoding;
  return tex;
 }
-const _COM_NORMAL={grama:1,terra:1,areia:1,pedra:1,madeira:1,folha:1,castelo:1,escamas:1,cristal:1,metal:1,agua:1};
+const _COM_NORMAL={grama:1,terra:1,areia:1,pedra:1,madeira:1,folha:1,castelo:1,escamas:1,cristal:1,metal:1,agua:1,couro:1,tabua:1};
 const _RUGOSO={grama:0.96,terra:0.98,areia:0.94,pedra:0.92,madeira:0.9,folha:0.95,castelo:0.9,
- escamas:0.62,cristal:0.18,metal:0.42,agua:0.12,couro:0.78};
+ escamas:0.62,cristal:0.18,metal:0.42,agua:0.12,couro:0.78,tabua:0.85};
 function _normalCanvas(img){ // normal map gerado da altura (luminancia) da textura
  try{
   const S=256,cv=document.createElement('canvas');cv.width=cv.height=S;
@@ -362,13 +362,22 @@ function texMat(nome,cor,repeat=1,manterCor=false){
  if(nome==='folha'){m.emissive=new THREE.Color(0x2e7d32);m.emissiveIntensity=0.08;leafMats.push(m)}
  return m;
 }
-function aplicarTextura(nome,img){
+function aplicarTextura(nome,img,extra){
  _texImgs[nome]=img;
  for(const reg of _texMats[nome]||[]){
   reg.m.map=reg.semSRGB?_novaTexUniform(img):_novaTex(img,reg.repeat);
   if(_COM_NORMAL[nome]&&reg.m.normalMap!==undefined&&!reg.semSRGB){
-   const nc=_normalCanvas(img);
-   if(nc){reg.m.normalMap=_novaTex(nc,reg.repeat);reg.m.normalMap.encoding=THREE.LinearEncoding}}
+   if(extra&&extra.normal){ // normal de verdade do pack do Adao (v0.12)
+    reg.m.normalMap=_novaTex(extra.normal,reg.repeat);reg.m.normalMap.encoding=THREE.LinearEncoding;
+    reg.m.normalScale=new THREE.Vector2(0.9,0.9);
+   }else{
+    const nc=_normalCanvas(img);
+    if(nc){reg.m.normalMap=_novaTex(nc,reg.repeat);reg.m.normalMap.encoding=THREE.LinearEncoding}}
+  }
+  if(extra&&extra.rough&&!reg.semSRGB){ // rugosidade de verdade do pack do Adao
+   reg.m.roughnessMap=_novaTex(extra.rough,reg.repeat);
+   reg.m.roughnessMap.encoding=THREE.LinearEncoding;reg.m.roughness=1;
+  }
   if(!reg.manterCor)reg.m.color.setHex(0xffffff);
   reg.m.needsUpdate=true;
  }
@@ -376,25 +385,35 @@ function aplicarTextura(nome,img){
 }
 function carregarTextura(nome){
  if(_texCache[nome])return;_texCache[nome]=true;
- const tentarUrl=url=>{
+ const tentarUrl=(url,extra)=>{
   if(typeof Image==='undefined')return;
   const img=new Image();
-  img.onload=()=>aplicarTextura(nome,img);
+  img.onload=()=>aplicarTextura(nome,img,extra);
   img.onerror=()=>{}; // sem arquivo: fica a procedural, sem erro na tela
   img.src=url;
  };
- // prioridade: arquivo do Adao em assets/texturas/ > pack CC0 embutido (v0.8) > procedural
+ // prioridade: arquivo em assets/texturas/ > pack do Adao embutido (v0.12) > CC0 (v0.8) > procedural
+ const packAdao=window.ARKON_TEX_ADAO&&window.ARKON_TEX_ADAO[nome];
  const embutida=window.ARKON_TEX_CC0&&window.ARKON_TEX_CC0[nome];
+ const carregarPackAdao=()=>{
+  if(typeof Image==='undefined')return;
+  const imgs={},urls={cor:packAdao.cor,normal:packAdao.normal,rough:packAdao.rough};
+  let faltam=Object.keys(urls).length;
+  for(const k in urls){const im=new Image();
+   im.onload=()=>{imgs[k]=im;if(--faltam===0)aplicarTextura(nome,imgs.cor,imgs)};
+   im.onerror=()=>{if(--faltam===0&&imgs.cor)aplicarTextura(nome,imgs.cor,imgs)};
+   im.src=urls[k]}
+ };
  try{
   if(window.arkonAssets&&window.arkonAssets.textura){
    const dataUrl=window.arkonAssets.textura(nome);
    if(dataUrl){tentarUrl(dataUrl);return}
-   if(embutida)tentarUrl(embutida);
+   if(packAdao)carregarPackAdao();else if(embutida)tentarUrl(embutida);
    return;
   }
  }catch(e){}
- if(embutida)tentarUrl(embutida); // entra ja; se existir arquivo, ele substitui ao carregar
- tentarUrl('assets/texturas/'+nome+'.png');
+ if(packAdao)carregarPackAdao();else if(embutida)tentarUrl(embutida);
+ tentarUrl('assets/texturas/'+nome+'.png'); // arquivo na pasta, se existir, substitui ao carregar
 }
 function setInstance(mesh,i,x,y,z,ry,sx,sy,sz,rx=0,rz=0){
  const d=setInstance._d||(setInstance._d=new THREE.Object3D());
@@ -935,7 +954,7 @@ function scatterNature(){
  const trunkMesh=mk(troncoGeo,texMat('madeira',0x6b4423,2),arvores);
  const branchMesh=mk(new THREE.CylinderGeometry(0.09,0.2,1.9,6),texMat('madeira',0x5d3a1f,2),
    arvores.flatMap(n=>[n,n]));
- const leafMesh=mk(copaGeo,texMat('folha',0x3d9142,6),arvores.flatMap(n=>[n,n,n,n]));
+ const leafMesh=mk(copaGeo,texMat('folha',0x5da85f,6,true),arvores.flatMap(n=>[n,n,n,n]));
  arvores.forEach((n,i)=>{
   const L=n.ls;
   n.inst={index:i,ry:n.ry,parts:[
@@ -950,7 +969,7 @@ function scatterNature(){
  });
  // pinheiro de montanha: tronco alto + 3 cones empilhados
  const pineTrunk=mk(new THREE.CylinderGeometry(0.2,0.42,2.6,8),texMat('madeira',0x4e342e,2),pinheiros);
- const pineLeaf=mk(new THREE.ConeGeometry(1,1,9),texMat('folha',0x2a7040,5),
+ const pineLeaf=mk(new THREE.ConeGeometry(1,1,9),texMat('folha',0x3f8a52,5,true),
    pinheiros.flatMap(n=>[n,n,n]));
  pinheiros.forEach((n,i)=>{
   const L=n.ls;
@@ -963,7 +982,7 @@ function scatterNature(){
  });
  // palmeira: tronco curvado (inclinado) + folhas compridas caindo + cocos
  const palmTrunk=mk(new THREE.CylinderGeometry(0.2,0.38,4.6,8),texMat('madeira',0x8a6a44,2),palmeiras);
- const palmLeaf=mk(copaGeo,texMat('folha',0x43a047,3),
+ const palmLeaf=mk(copaGeo,texMat('folha',0x66bb6a,3,true),
    palmeiras.flatMap(n=>[n,n,n,n,n,n]));
  const cocoMesh=mk(new THREE.SphereGeometry(0.3,8,7),mat(0x6d4c2f),
    palmeiras.flatMap(n=>[n,n,n]));
@@ -998,7 +1017,7 @@ function scatterNature(){
  pedras.forEach((n,i)=>{n.inst={index:i,ry:n.ry,parts:pedraParts(pedraMesh,i,n)};refreshNodeInstance(n,1)});
  metais.forEach((n,i)=>{n.inst={index:i,ry:n.ry,parts:pedraParts(metalMesh,i,n)};refreshNodeInstance(n,1)});
  // arbusto: 3 esferas juntas (com frutinhas vermelhas numa delas)
- const bushMesh=mk(copaGeo,texMat('folha',0xffffff,4,true),arbustos.flatMap(n=>[n,n,n]));
+ const bushMesh=mk(copaGeo,texMat('folha',0x7cb87f,4,true),arbustos.flatMap(n=>[n,n,n]));
  if(bushMesh){const bc=new THREE.Color(); // cada arbusto com seu tom de verde
   for(let i=0;i<arbustos.length*3;i++){
    bc.setHSL(0.27+Math.random()*0.07,0.45,0.45+Math.random()*0.2);bushMesh.setColorAt(i,bc)}
@@ -1676,8 +1695,17 @@ function atualizarRoupaJogador(){
  if(tipo){
   const v=VESTIMENTAS[tipo];
   const metal=tipo==='ferro';
-  for(const m of r.pecas)m.material=matPBR(v.cor,metal?0.32:0.82,metal?0.85:0);
-  for(const m of r.pecas2)m.material=matPBR(v.cor2,metal?0.38:0.88,metal?0.8:0);
+  if(tipo==='couro'){ // textura de couro enviada pelo Adao (v0.12), material em cache
+   if(!atualizarRoupaJogador._couro){
+    atualizarRoupaJogador._couro=texMat('couro',0xcfa87f,2,true);
+    atualizarRoupaJogador._couro2=texMat('couro',0x8a6a4d,2,true); // pecas secundarias tingidas
+   }
+   for(const m of r.pecas)m.material=atualizarRoupaJogador._couro;
+   for(const m of r.pecas2)m.material=atualizarRoupaJogador._couro2;
+  }else{
+   for(const m of r.pecas)m.material=matPBR(v.cor,metal?0.32:0.82,metal?0.85:0);
+   for(const m of r.pecas2)m.material=matPBR(v.cor2,metal?0.38:0.88,metal?0.8:0);
+  }
   r.capacete.visible=tipo==='ferro';
  }
  if(r.membros)for(const m of r.membros)m.visible=!!tipo;
@@ -1863,13 +1891,17 @@ function placeStructure(id){
  const dir=new THREE.Vector3(Math.sin(camYaw),0,Math.cos(camYaw));
  const x=P.pos.x+dir.x*4,z=P.pos.z+dir.z*4,y=groundY(x,z);
  const g=new THREE.Group();
+ // tabua = parede/chao de madeira enviado pelo Adao (v0.12); tronco de arvore continua casca
+ if(!placeStructure._tabua){placeStructure._tabua=texMat('tabua',0xffffff,1);
+  placeStructure._tabua2=texMat('tabua',0xb08a68,1,true)}
  if(id==='fundacao'){for(let i=0;i<5;i++){const tabua=new THREE.Mesh(geoBox(5,0.42,0.92),
-    texMat('madeira',i%2?0x8d6e63:0x795548,2));tabua.position.set(0,0.24,-2+i);g.add(tabua)}}
- else if(id==='parede'){for(let i=0;i<6;i++){const tronco=cyl(0.34,0.38,3.6,0xa1887f,-2.1+i*0.84,1.8,0,
-    texMat('madeira',0xa1887f,2));g.add(tronco)}
+    i%2?placeStructure._tabua:placeStructure._tabua2);tabua.position.set(0,0.24,-2+i);g.add(tabua)}}
+ else if(id==='parede'){for(let i=0;i<6;i++){const prancha=new THREE.Mesh(geoBox(0.82,3.6,0.22),
+    i%2?placeStructure._tabua:placeStructure._tabua2);prancha.position.set(-2.1+i*0.84,1.8,0);g.add(prancha)}
   const viga=cyl(0.16,0.16,5.2,0x6d4c41,0,3.1,0.3);viga.rotation.z=Math.PI/2;g.add(viga);
   colliders.push({x,z,r:1.6})}
- else if(id==='porta'){for(let i=0;i<3;i++)g.add(cyl(0.3,0.34,3.1,0x6d4c41,-0.62+i*0.62,1.55,0));
+ else if(id==='porta'){const folhaPorta=new THREE.Mesh(geoBox(1.7,3.1,0.2),placeStructure._tabua);
+  folhaPorta.position.set(0,1.55,0);g.add(folhaPorta);
   const topo=cyl(0.95,0.95,0.3,0x5d4037,0,3.1,0);topo.rotation.x=Math.PI/2;g.add(topo);
   g.add(sph(0.12,0xffc107,0.55,1.5,0.3))}
  else if(id==='fogueira'){
@@ -1885,7 +1917,8 @@ function placeStructure(id){
   chama2.material=new THREE.MeshBasicMaterial({color:0xffcc44,transparent:true,opacity:0.95});
   g.add(chama2);
   const luz=new THREE.PointLight(0xff8844,1.6,18);luz.position.y=1.6;g.add(luz);
- }else if(id==='bau'){g.add(box(1.5,0.95,1,0x795548,0,0.48,0));
+ }else if(id==='bau'){const corpoBau=new THREE.Mesh(geoBox(1.5,0.95,1),placeStructure._tabua2);
+  corpoBau.position.set(0,0.48,0);g.add(corpoBau);
   const tampa=cyl(0.52,0.52,1.52,0x5d4037,0,0.95,0);tampa.rotation.z=Math.PI/2;g.add(tampa);
   g.add(elip(0.14,0.18,0.07,0xffc107,0,0.85,0.52))}
  g.position.set(x,y,z);g.rotation.y=camYaw;scene.add(g);
@@ -3379,7 +3412,7 @@ function loop(now){
   if(debugOn){
    const info=renderer.info.render;
    const ativos=creatures.filter(c=>c.group.visible).length;
-   $('debug').innerHTML=`ARKON v0.11 · ${fps} FPS (limite ${fpsLimit||'sem'})<br>`+
+   $('debug').innerHTML=`ARKON v0.12 · ${fps} FPS (limite ${fpsLimit||'sem'})<br>`+
     `Qualidade ${quality} · resolução x${dynRatio.toFixed(2)} · reflexo ${reflexoOn&&quality!=='baixa'?'ligado':'desligado'}<br>`+
     `Draw calls ${info.calls} · triângulos ${Math.round(info.triangles/1000)}k<br>`+
     `Criaturas visíveis ${ativos}/${creatures.length} · partículas ${particles.length}<br>`+
